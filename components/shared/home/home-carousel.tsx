@@ -18,7 +18,7 @@ import { ICarousel } from '@/types'
 export function HomeCarousel({ items }: { items: ICarousel[] }) {
   const [plugin] = React.useState(() =>
     Autoplay({
-      delay: 10000,
+      delay: 6000,
       stopOnInteraction: true,
     })
   )
