@@ -1,5 +1,6 @@
 import { STORE_NAME } from './store-brand'
 import { getCategoryLandingPath } from './category-config'
+import { faucetCategory, faucetGroupSubcategories } from './faucet-catalog'
 
 export type CatalogProduct = {
   slug: string
@@ -129,6 +130,10 @@ export function collectionHref(slug: string) {
 }
 
 export function matchesCatalogSubcategory(product: Pick<CatalogProduct, 'category' | 'subCategory' | 'name'>, subCategory: string) {
+  const faucetSubcategories = faucetGroupSubcategories(subCategory)
+  if (faucetSubcategories) {
+    return product.category === faucetCategory && faucetSubcategories.includes(product.subCategory ?? '')
+  }
   if (product.subCategory === subCategory) return true
   if (product.category !== flushTankCategory) return false
   if (subCategory === concealedTanks && product.subCategory === flushPlates) return true
@@ -138,6 +143,10 @@ export function matchesCatalogSubcategory(product: Pick<CatalogProduct, 'categor
 
 export function catalogSubcategoryFilter(subCategory?: string) {
   if (!subCategory || subCategory === 'all') return {}
+  const faucetSubcategories = faucetGroupSubcategories(subCategory)
+  if (faucetSubcategories) {
+    return { $and: [{ category: faucetCategory, subCategory: { $in: faucetSubcategories } }] }
+  }
   if (subCategory !== concealedTanks && subCategory !== flushPlates) return { subCategory }
   return {
     $or: [

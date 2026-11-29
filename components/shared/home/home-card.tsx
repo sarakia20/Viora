@@ -5,6 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { getCategoryGroupLandingPath } from '@/lib/category-config'
+import FaucetMenu from '@/components/shared/faucet-menu'
+import { faucetCategory, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
 import { flushTankCategory } from '@/lib/flush-tank-catalog'
 import {
   categoryGroups,
@@ -13,6 +15,7 @@ import {
 } from '@/lib/store-category-menu'
 
 const chevronClass = 'h-4 w-4 shrink-0 text-slate-600 motion-safe:transition-transform'
+const panelClass = 'max-h-[200px] overflow-y-auto overscroll-y-contain border-t border-slate-200 bg-slate-50 px-1.5 py-1 [scrollbar-width:none] sm:px-3 md:max-h-[224px] [&::-webkit-scrollbar]:hidden'
 const toggleClass = 'flex w-11 shrink-0 items-center justify-end pe-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-700'
 
 // Match the grid columns after subtracting page padding, gaps and card borders.
@@ -33,7 +36,7 @@ const cards = [
   { group: flushTankCategory, title: flushTankCategory, image: 'viora-flush-tank.webp' },
 ] as const
 
-export function HomeCard() {
+export function HomeCard({ faucetMenuGroups = [] }: { faucetMenuGroups?: ReturnType<typeof getVisibleFaucetGroups> } = {}) {
   const id = useId()
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [openSubcategory, setOpenSubcategory] = useState<string | null>(null)
@@ -42,6 +45,8 @@ export function HomeCard() {
     <section aria-label='دسته‌بندی محصولات' className='grid grid-cols-2 items-start gap-3 sm:gap-4 md:grid-cols-3 md:gap-5 lg:gap-6'>
       {cards.map(({ group, title, image }, index) => {
         const expanded = openGroup === group
+        const isFaucet = group === faucetCategory
+        const hasChildren = !isFaucet || faucetMenuGroups.length > 0
         const panelId = `${id}-${index}`
         const groupHref = getCategoryGroupLandingPath(group) ?? getCategoryHref(group)
         const categoryLinks = group === 'تجهیزات آشپزخانه' || group === 'کاشی و سرامیک'
@@ -58,6 +63,9 @@ export function HomeCard() {
                   quality={85}
                   className='object-cover'
                 />
+                {isFaucet && (
+                  <Link href={groupHref} aria-label={title} className='absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-700' />
+                )}
               </div>
               <div className='flex min-h-12 items-stretch hover:bg-slate-50'>
                 <h2 className='flex min-w-0 flex-1'>
@@ -65,7 +73,7 @@ export function HomeCard() {
                     {title}
                   </Link>
                 </h2>
-                <button
+                {hasChildren && <button
                   type='button'
                   aria-label={`زیرمجموعه‌های ${title}`}
                   aria-expanded={expanded}
@@ -74,10 +82,10 @@ export function HomeCard() {
                     setOpenGroup(expanded ? null : group)
                     setOpenSubcategory(null)
                   }}
-                  className={`${toggleClass} before:absolute before:inset-x-0 before:top-0 before:aspect-square before:content-[''] sm:pe-4`}
+                  className={`${toggleClass} sm:pe-4 ${isFaucet ? '' : "before:absolute before:inset-x-0 before:top-0 before:aspect-square before:content-['']"}`}
                 >
                   <ChevronDown aria-hidden='true' className={`${chevronClass} ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                </button>}
               </div>
             </div>
 
@@ -87,7 +95,9 @@ export function HomeCard() {
               className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 motion-safe:ease-in-out ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
             >
               <div className='min-h-0 overflow-hidden'>
-                <ul className='max-h-[200px] overflow-y-auto overscroll-y-contain border-t border-slate-200 bg-slate-50 px-1.5 py-1 [scrollbar-width:none] sm:px-3 md:max-h-[224px] [&::-webkit-scrollbar]:hidden'>
+                {isFaucet ? (
+                  <div className={panelClass}><FaucetMenu variant='card' groups={faucetMenuGroups} /></div>
+                ) : <ul className={panelClass}>
                   {categoryGroups[group].map(({ title, children }, childIndex) => {
                     const rowClass = 'flex min-h-9 items-center rounded-md px-2 py-1 text-xs font-semibold hover:bg-white sm:text-sm'
                     const label = <span className='line-clamp-2 min-w-0 whitespace-normal break-words'>{title}</span>
@@ -144,7 +154,7 @@ export function HomeCard() {
                       </li>
                     )
                   })}
-                </ul>
+                </ul>}
               </div>
             </div>
           </article>

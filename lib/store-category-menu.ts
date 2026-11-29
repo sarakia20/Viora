@@ -1,3 +1,4 @@
+import { faucetCategory, faucetGroups } from './faucet-catalog'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import { flushTankCategory, flushTankSubCategories } from '@/lib/flush-tank-catalog'
 
@@ -41,12 +42,7 @@ export const categoryGroups: Record<string, CategoryItem[]> = {
     { title: 'ماکروویو' },
   ],
 
-  شیرآلات: [
-    { title: 'شیر آشپزخانه' },
-    { title: 'شیر روشویی' },
-    { title: 'ست شیرآلات' },
-    { title: 'شیرآلات توکار' },
-  ],
+  [faucetCategory]: faucetGroups.map(({ title, all, children }) => ({ title, children: [all, ...children] })),
 
   'کاشی و سرامیک': [
     { title: 'کاشی' },

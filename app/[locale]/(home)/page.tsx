@@ -8,6 +8,7 @@ import { getProductsByTag } from '@/lib/actions/product.actions'
 import { getSetting } from '@/lib/actions/setting.actions'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
+import { getFaucetMenuGroups } from '@/lib/catalog-data'
 import { publicMetadata } from '@/lib/public-seo'
 
 export const metadata: Metadata = publicMetadata({
@@ -20,9 +21,10 @@ export const metadata: Metadata = publicMetadata({
 export default async function HomePage() {
   const t = await getTranslations('Home')
   const { carousels } = await getSetting()
-  const [todaysDeals, bestSellingProducts] = await Promise.all([
+  const [todaysDeals, bestSellingProducts, faucetMenuGroups] = await Promise.all([
     getProductsByTag({ tag: 'todays-deal' }),
     getProductsByTag({ tag: 'best-seller' }),
+    getFaucetMenuGroups(),
   ])
 
   return (
@@ -33,7 +35,7 @@ export default async function HomePage() {
       <HomeCarousel items={carousels} />
       <div className='space-y-3 bg-border px-3 pb-3 sm:px-4 sm:pb-4 md:space-y-4'>
         <div className={`px-1 sm:px-0 md:px-4 lg:px-6 ${carousels.length ? 'pt-8 sm:pt-9 lg:pt-10' : 'pt-3 sm:pt-4'}`}>
-          <HomeCard />
+          <HomeCard faucetMenuGroups={faucetMenuGroups} />
         </div>
         <Card className='w-full overflow-hidden rounded-xl'>
           <CardContent className='items-center gap-3 p-3 sm:p-4'>

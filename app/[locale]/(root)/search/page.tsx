@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { isTrackingParam, normalizedPageHref, pageHref, parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
+import { faucetCategory, faucetGroups } from '@/lib/faucet-catalog'
 import { categoryGroups } from '@/lib/store-category-menu'
 
 import Pagination from '@/components/shared/pagination'
@@ -221,6 +222,10 @@ const filterKeys = ['q', 'brand', 'tag', 'price', 'rating', 'sort'] as const
 const defaultFilters = { q: 'all', brand: 'all', tag: 'all', price: 'all', rating: 'all', sort: 'best-selling' }
 
 function isConfiguredSelection(category: string, subCategory: string) {
+  if (category === faucetCategory && subCategory !== 'all') {
+    return faucetGroups.some(({ all, children, legacy }) =>
+      subCategory === all || subCategory === legacy || children.includes(subCategory))
+  }
   const groups = Object.entries(categoryGroups)
   if (subCategory === 'all') {
     return Boolean(getCategoryLandingPath(category)) || groups.some(([name, items]) =>

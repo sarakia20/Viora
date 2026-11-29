@@ -5,11 +5,12 @@ import Menu from './menu'
 import Search from './search'
 import data from '@/lib/data'
 import Sidebar from './sidebar'
+import { getFaucetMenuGroups } from '@/lib/catalog-data'
 import { getSetting } from '@/lib/actions/setting.actions'
 import { getTranslations } from 'next-intl/server'
 
 export default async function Header() {
-  const [{ site }, t] = await Promise.all([getSetting(), getTranslations()])
+  const [{ site }, t, faucetMenuGroups] = await Promise.all([getSetting(), getTranslations(), getFaucetMenuGroups()])
   const logoSrc = site.logo === '/icons/logo.svg' ? '/icons/viora-logo.png' : site.logo
 
   return (
@@ -20,7 +21,7 @@ export default async function Header() {
         {/* Main header */}
         <div className='flex min-h-14 items-center justify-between gap-2 md:min-h-16'>
           <div className='flex min-w-0 items-center gap-1'>
-            <Sidebar mobileOnly mobileLinks={data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) }))} />
+            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) }))} />
 
           <Link
             href='/'
@@ -65,7 +66,7 @@ export default async function Header() {
 
         <div className='mx-auto flex h-11 max-w-[1440px] items-center gap-2 overflow-visible px-3 sm:px-4 lg:px-6'>
 
-          <Sidebar />
+          <Sidebar faucetMenuGroups={faucetMenuGroups} />
 
 
           <div className='flex flex-1 gap-1 overflow-x-auto whitespace-nowrap scrollbar-hide'>

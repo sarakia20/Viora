@@ -8,9 +8,19 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import FaucetMenu from '@/components/shared/faucet-menu'
+import { faucetCategory, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
 import { categoryGroups, getCategoryHref, getSubCategoryHref, usesSubCategoryLinks } from '@/lib/store-category-menu'
 
-export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobileOnly?: boolean; mobileLinks?: { href: string; label: string }[] } = {}) {
+export default function Sidebar({
+  mobileOnly = false,
+  mobileLinks = [],
+  faucetMenuGroups = [],
+}: {
+  mobileOnly?: boolean
+  mobileLinks?: { href: string; label: string }[]
+  faucetMenuGroups?: ReturnType<typeof getVisibleFaucetGroups>
+} = {}) {
   const [desktopOpen, setDesktopOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -98,8 +108,9 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                 </Link>
               ))}
               {megaItems.map((item) => {
-                const isExpanded =
-                  expandedMobileCategory === item.title
+                const isFaucet = item.title === faucetCategory
+                const hasChildren = !isFaucet || faucetMenuGroups.length > 0
+                const isExpanded = hasChildren && expandedMobileCategory === item.title
 
                 return (
                   <div
@@ -115,7 +126,7 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                         {item.title}
                       </Link>
 
-                      <button
+                      {hasChildren && <button
                         type='button'
                         onClick={() =>
                           setExpandedMobileCategory(
@@ -123,6 +134,7 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                           )
                         }
                         className='flex h-11 w-11 items-center justify-center rounded-lg'
+                        aria-expanded={isExpanded}
                         aria-label={`نمایش زیرمجموعه‌های ${item.title}`}
                       >
                         <ChevronDown
@@ -130,10 +142,12 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                             isExpanded ? 'rotate-180' : ''
                           }`}
                         />
-                      </button>
+                      </button>}
                     </div>
 
-                    {isExpanded && (
+                    {isExpanded && (isFaucet ? (
+                      <FaucetMenu variant='mobile' groups={faucetMenuGroups} onNavigate={closeAllMenus} />
+                    ) : (
                       <div className='space-y-2 pb-4'>
                         {item.children.map((child) => {
                           const childExpanded =
@@ -212,7 +226,7 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                           )
                         })}
                       </div>
-                    )}
+                    ))}
                   </div>
                 )
               })}
@@ -244,6 +258,7 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
         <button
           type='button'
           className='flex items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-white'
+          aria-expanded={desktopOpen}
           onClick={() => setDesktopOpen((prev) => !prev)}
         >
           <MenuIcon className='h-5 w-5' />
@@ -259,6 +274,10 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
                   key={item.title}
                   href={getCategoryHref(item.title)}
                   onClick={closeAllMenus}
+                  onFocus={() => {
+                    setActiveCategory(item.title)
+                    setActiveDesktopChild(null)
+                  }}
                   onMouseEnter={() => {
                     setActiveCategory(item.title)
                     setActiveDesktopChild(null)
@@ -278,7 +297,9 @@ export default function Sidebar({ mobileOnly = false, mobileLinks = [] }: { mobi
 
             {/* Children */}
             <div className='flex-1 bg-white p-6'>
-              {activeItem && (
+              {activeItem?.title === faucetCategory ? (
+                <FaucetMenu variant='desktop' groups={faucetMenuGroups} onNavigate={closeAllMenus} />
+              ) : activeItem && (
                 <>
                   <Link
                     href={getCategoryHref(activeItem.title)}
