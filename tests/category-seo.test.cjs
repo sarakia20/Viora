@@ -487,3 +487,18 @@ test('flush-tank filters retain concealed plates and isolate the other subcatego
     assert.deepEqual(products.flatMap((p, i) => clauses.some((clause) => matchesClause(p, clause)) ? [i] : []), expected)
   }
 })
+
+test('homepage faucet accordion lists both configured branches without product availability', () => {
+  const FaucetMenu = load('components/shared/faucet-menu.tsx').default
+  const html = renderToStaticMarkup(React.createElement(FaucetMenu, { variant: 'card' }))
+  for (const branch of ['شیرآلات روکار', 'شیرآلات توکار']) {
+    assert.ok(html.includes(branch))
+  }
+  for (const label of ['شیر آشپزخانه', 'شیر روشویی', 'شیر توالت', 'شیر حمام', 'ست شیرآلات',
+    'علم دوش', 'شیر روشویی توکار', 'شیر توالت توکار', 'شیر حمام توکار', 'ست شیرآلات توکار', 'ست دوش توکار']) {
+    const href = '/search?category=' + encodeURIComponent('شیرآلات') + '&amp;subCategory=' + encodeURIComponent(label)
+    assert.ok(html.includes(href), label)
+  }
+  assert.ok(!html.includes('همه شیرآلات روکار'))
+  assert.ok(!html.includes('همه شیرآلات توکار'))
+})

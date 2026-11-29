@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useId, useState } from 'react'
-import { faucetCategory, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
+import { faucetCategory, faucetGroups, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
 import { getSubCategoryHref } from '@/lib/store-category-menu'
 
 const styles = {
@@ -27,15 +27,16 @@ const styles = {
   },
 }
 
-export default function FaucetMenu({
-  variant,
-  groups,
-  onNavigate,
-}: {
-  variant: keyof typeof styles
+type FaucetMenuProps = { variant: 'card' } | {
+  variant: 'mobile' | 'desktop'
   groups: ReturnType<typeof getVisibleFaucetGroups>
   onNavigate?: () => void
-}) {
+}
+
+export default function FaucetMenu(props: FaucetMenuProps) {
+  const { variant } = props
+  const groups = props.variant === 'card' ? faucetGroups : props.groups
+  const onNavigate = props.variant === 'card' ? undefined : props.onNavigate
   const id = useId()
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const style = styles[variant]
@@ -59,7 +60,7 @@ export default function FaucetMenu({
               <ChevronDown aria-hidden='true' className={`h-4 w-4 shrink-0 text-slate-600 motion-safe:transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </button>
             <ul id={panelId} hidden={!isOpen} className={style.list}>
-              {[all, ...children].map((label) => (
+              {(variant === 'card' ? children : [all, ...children]).map((label) => (
                 <li key={label} className='last:[&>a]:border-b-0'>
                   <Link href={getSubCategoryHref(faucetCategory, label)} onClick={onNavigate} className={`flex items-center ${style.link}`}>
                     {label}
