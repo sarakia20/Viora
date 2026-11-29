@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { getFilterUrl, toSlug } from '@/lib/utils'
+import { faucetCategory } from '@/lib/faucet-catalog'
 import { flushTankCategory, flushTankSubCategories } from '@/lib/flush-tank-catalog'
 import Rating from '@/components/shared/product/rating'
 
@@ -131,6 +132,7 @@ function CategoryGroup({
 
 export default function SearchSidebar({
   categories,
+  faucetFilters,
   brands,
   tags,
   params,
@@ -139,6 +141,7 @@ export default function SearchSidebar({
   tag,
 }: {
   categories: string[]
+  faucetFilters: readonly string[]
   brands: string[]
   tags: string[]
   params: {
@@ -165,9 +168,11 @@ export default function SearchSidebar({
   const currentCategory = params.category || 'all'
   const currentSubCategory = params.subCategory || 'all'
   const currentBrand = params.brand || 'all'
-  const subCategories = Object.hasOwn(subCategoryFilters, currentCategory)
-    ? subCategoryFilters[currentCategory]
-    : undefined
+  const subCategories = currentCategory === faucetCategory
+    ? faucetFilters
+    : Object.hasOwn(subCategoryFilters, currentCategory)
+      ? subCategoryFilters[currentCategory]
+      : undefined
 
   return (
     <div className='space-y-4'>
@@ -285,7 +290,7 @@ export default function SearchSidebar({
         </FilterSection>
       )}
 
-      {subCategories && (
+      {subCategories && subCategories.length > 0 && (
         <FilterSection
           title={`نوع ${currentCategory}`}
           id='subCategory'

@@ -33,6 +33,14 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
     '@/lib/data': { products: [] },
     '@/lib/db': { connectToDatabase: async () => {} },
     'next/cache': { revalidatePath() {} },
+    'next-intl/server': { getTranslations: async () => (key) => key },
+    '@/components/shared/pagination': () => null,
+    '@/components/shared/product/product-card': () => null,
+    '@/components/shared/product/product-sort-selector': () => null,
+    '@/components/shared/product/rating': () => null,
+    '@/components/shared/collapsible-on-mobile': () => null,
+    '@/components/shared/search-sidebar': () => null,
+    '@/components/shared/mobile-search-controls': () => null,
     '../auth-guard': { requireAdmin: async () => {} },
     './setting.actions': { getSetting: async () => ({ common: { pageSize: 30 } }) },
   }
@@ -43,8 +51,8 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
     brand: 'sample', description: 'sample product', price: 100, listPrice: 100,
     countInStock: 0, images: ['/sample.webp'], avgRating: 0, numReviews: 0, ...fields,
   })
-  const surface = ['شیر آشپزخانه', 'شیر روشویی', 'شیر توالت', 'شیر حمام', 'ست شیرآلات']
-  const concealed = ['شیر روشویی توکار', 'شیر توالت توکار', 'شیر حمام توکار', 'ست شیرآلات توکار']
+  const surface = ['شیر آشپزخانه', 'شیر روشویی', 'شیر توالت', 'شیر حمام', 'ست شیرآلات', 'علم دوش']
+  const concealed = ['شیر روشویی توکار', 'شیر توالت توکار', 'شیر حمام توکار', 'ست شیرآلات توکار', 'ست دوش توکار']
 
   await mongoose.connect(`mongodb://127.0.0.1:${port}/${database}`, { serverSelectionTimeoutMS: 3000 })
   try {
@@ -53,6 +61,16 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
     const actions = source('lib/actions/product.actions.ts')
     const { catalogSort } = source('lib/catalog-order.ts')
     const sitemap = source('app/sitemap.ts').default
+    const search = source('app/[locale]/(root)/search/page.tsx')
+    function* elements(node) {
+      if (!node || typeof node !== 'object') return
+      if (Array.isArray(node)) {
+        for (const child of node) yield* elements(child)
+      } else if (node.props) {
+        yield node
+        yield* elements(node.props.children)
+      }
+    }
     const list = async (subCategory = 'all') => {
       const result = await actions.getAllProducts({
         query: 'all', category: 'شیرآلات', subCategory, tag: 'all', page: 1, limit: 30, sort: catalogSort,
@@ -72,12 +90,22 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
     const concealedSlugs = []
     for (const [index, label] of [...surface, ...concealed].entries()) {
       const isSurface = index < surface.length
+      const isNewShower = label === 'علم دوش' || label === 'ست دوش توکار'
+      const searchProps = { searchParams: Promise.resolve({ category: 'شیرآلات', subCategory: label }) }
       const slug = `faucet-${index}`
       const before = await getFaucetMenuGroups()
       assert.ok(!before.some(({ children }) => children.includes(label)))
       assert.deepEqual(await list(label), [])
       if (label !== surface[0]) {
         assert.ok(!(await sitemap()).some(({ url }) => url.includes(selection(label))))
+      }
+
+      if (isNewShower) {
+        assert.equal((await search.generateMetadata(searchProps)).robots.index, false)
+        const emptyPage = [...elements(await search.default(searchProps))]
+        const filters = emptyPage.filter(({ props }) => Array.isArray(props.faucetFilters))
+        assert.equal(filters.length, 2)
+        assert.ok(filters.every(({ props }) => !props.faucetFilters.includes(label)))
       }
 
       await Product.collection.insertOne(product(slug, label))
@@ -87,6 +115,23 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
         ? [surface.slice(0, index + 1)]
         : [surface, concealed.slice(0, index - surface.length + 1)])
       assert.deepEqual(await list(label), [slug])
+      if (isNewShower) {
+        const metadata = await search.generateMetadata(searchProps)
+        const canonical = 'https://viora-store.ir/search?' + selection(label)
+        assert.equal(metadata.robots.index, true)
+        assert.ok(metadata.title.absolute.includes(label))
+        assert.ok(metadata.description.includes(label))
+        assert.equal(metadata.alternates.canonical, canonical)
+        assert.ok((await sitemap()).some(({ url }) => url === canonical))
+        const page = [...elements(await search.default(searchProps))]
+        const script = page.find(({ type, props }) => type === 'script' && props.type === 'application/ld+json')
+        const breadcrumb = JSON.parse(script.props.dangerouslySetInnerHTML.__html)
+        assert.deepEqual(breadcrumb.itemListElement.map(({ name }) => name), ['خانه', 'شیرآلات', label])
+        assert.equal(breadcrumb.itemListElement.at(-1).item, canonical)
+        const filters = page.filter(({ props }) => Array.isArray(props.faucetFilters))
+        assert.equal(filters.length, 2)
+        assert.ok(filters.every(({ props }) => props.faucetFilters.includes(label)))
+      }
       assert.deepEqual(await list('همه شیرآلات روکار'), surfaceSlugs)
       assert.deepEqual(await list('همه شیرآلات توکار'), concealedSlugs)
       assert.deepEqual(await list(), ['without-subcategory', ...surfaceSlugs, ...concealedSlugs])

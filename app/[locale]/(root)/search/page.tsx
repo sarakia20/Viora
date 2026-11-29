@@ -19,7 +19,7 @@ import {
   hasPublishedCategorySelection,
 } from '@/lib/actions/product.actions'
 import { IProduct } from '@/lib/db/models/product.model'
-import { getCatalogLandings } from '@/lib/catalog-data'
+import { getCatalogLandings, getFaucetMenuGroups } from '@/lib/catalog-data'
 import { brandHref, collectionHref, getBrandSlug, getExactCollection } from '@/lib/catalog-landings'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import { flushTankCategory } from '@/lib/flush-tank-catalog'
@@ -186,6 +186,14 @@ const categorySeo: Record<string, { title: string; description: string }> = {
 }
 
 const subCategorySeo: Record<string, { title: string; description: string }> = {
+  'علم دوش': {
+    title: `خرید علم دوش روکار | ${STORE_NAME}`,
+    description: `مدل‌های علم دوش روکار را بر اساس نوع سردوش، مشخصات نصب، قیمت و موجودی در ${STORE_LABEL} بررسی کنید.`,
+  },
+  'ست دوش توکار': {
+    title: `خرید ست دوش توکار | ${STORE_NAME}`,
+    description: `مدل‌های ست دوش توکار را بر اساس اجزای مجموعه، مشخصات نصب، قیمت و موجودی در ${STORE_LABEL} مقایسه کنید.`,
+  },
   'شیر آشپزخانه': {
     title: `خرید شیر آشپزخانه | قیمت انواع شیر ظرفشویی | ${STORE_NAME}`,
     description:
@@ -359,9 +367,11 @@ export default async function SearchPage(props: { searchParams: Promise<QueryPar
       }
     : null
 
-  const [categories, tags, brands] = await Promise.all([
+  const [categories, tags, brands, faucetMenuGroups] = await Promise.all([
     getAllCategories(), getAllTags(), getBrandsByCategory({ category, subCategory }),
+    category === faucetCategory ? getFaucetMenuGroups() : [],
   ])
+  const availableFaucetFilters = faucetMenuGroups.flatMap(({ all, children }) => [all, ...children])
   const t = await getTranslations()
 
 const cleanCategories = categories.filter(
@@ -401,6 +411,7 @@ const cleanCategories = categories.filter(
 
   <MobileSearchControls
     categories={cleanCategories}
+    faucetFilters={availableFaucetFilters}
     brands={brands}
     tags={tags}
     params={params}
@@ -479,6 +490,7 @@ const cleanCategories = categories.filter(
       {/* SIDEBAR جدید (دیجی‌کالا استایل) */}
       <SearchSidebar
         categories={cleanCategories}
+        faucetFilters={availableFaucetFilters}
         brands={brands}
         tags={tags}
         params={params}
