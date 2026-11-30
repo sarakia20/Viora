@@ -209,6 +209,7 @@ test('new landings with no published products return notFound', async () => {
 test('sitemap includes only populated new landings and published product query', async () => {
   let filter
   const sitemap = load('app/sitemap.ts', {
+    '@/lib/blog-data': { getBlogSitemapEntries: async () => [] },
     'next/cache': { unstable_cache: fn => fn },
     '@/lib/db': { connectToDatabase: async () => {} },
     '@/lib/db/models/product.model': { find(value) {
@@ -435,9 +436,13 @@ test('homepage category names navigate independently from exclusive disclosure b
   assert.equal(panel(tree, button(tree, 'چینی‌آلات بهداشتی')).props.inert, true)
 })
 
-test('sitemap reads direct edits and excludes operational timestamps', async () => {
+test('sitemap uses article edit dates and excludes operational product timestamps', async () => {
   let products = [{ slug: 'before', category: 'سینک', subCategory: 'گرانیتی', updatedAt: new Date() }]
+  const publishedAt = new Date('2026-01-02T08:00:00Z')
+  const publicUpdatedAt = new Date('2026-01-03T08:00:00Z')
+  let articles = [{ slug: 'faucet-guide', category: 'faucets', publishedAt }]
   const { default: sitemap } = load('app/sitemap.ts', {
+    '@/lib/blog-data': { getBlogSitemapEntries: async () => articles },
     '@/lib/db': { connectToDatabase: async () => {} },
     '@/lib/db/models/product.model': {
       find() { return { select() { return this }, async lean() { return products } } },
@@ -447,9 +452,13 @@ test('sitemap reads direct edits and excludes operational timestamps', async () 
   assert.ok(first.some(({ url }) => url.endsWith('/product/before')))
   assert.ok(first.some(({ url }) => url.endsWith('/subcategory/granite-sinks')))
   assert.ok(!first.some(({ url }) => new URL(url).searchParams.get('subCategory') === 'گرانیتی'))
-  assert.ok(first.every(item => item.lastModified === undefined))
+  assert.ok(first.some(({ url }) => url.endsWith('/blog/category/faucets')))
+  assert.equal(first.find(({ url }) => url.endsWith('/blog/faucet-guide')).lastModified, publishedAt)
+  assert.ok(first.filter(({ url }) => !url.endsWith('/blog/faucet-guide')).every(item => item.lastModified === undefined))
+  articles = [{ ...articles[0], publicUpdatedAt }]
   products = [{ ...products[0], slug: 'after' }]
   const updated = await sitemap()
+  assert.equal(updated.find(({ url }) => url.endsWith('/blog/faucet-guide')).lastModified, publicUpdatedAt)
   assert.ok(updated.some(({ url }) => url.endsWith('/product/after')))
   assert.ok(!updated.some(({ url }) => url.endsWith('/product/before')))
 })
