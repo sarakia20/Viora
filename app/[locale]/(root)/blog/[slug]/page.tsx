@@ -8,7 +8,7 @@ import { getPublishedArticle, getRelatedArticles } from '@/lib/blog-data'
 import { getArticleLinks } from '@/lib/blog-links'
 import { publicMetadata } from '@/lib/public-seo'
 import { getAbsoluteUrl } from '@/lib/site-url'
-import { STORE_NAME } from '@/lib/store-brand'
+import { STORE_ENTITY_ID } from '@/lib/store-schema'
 import { ArticleCards, ArticleDate } from '@/components/shared/blog/article-cards'
 import { BlogBreadcrumb, BlogJsonLd } from '@/components/shared/blog/blog-breadcrumb'
 
@@ -99,8 +99,8 @@ export default async function Page({ params }: Props) {
         '@context': 'https://schema.org', '@type': 'BlogPosting', headline: article.title,
         description: article.summary, image: [getAbsoluteUrl(article.image)],
         datePublished: article.publishedAt.toISOString(), dateModified: updated?.toISOString(),
-        author: { '@type': 'Organization', name: STORE_NAME, url: getAbsoluteUrl('/') },
-        publisher: { '@type': 'Organization', name: STORE_NAME, url: getAbsoluteUrl('/') },
+        author: { '@id': STORE_ENTITY_ID },
+        publisher: { '@id': STORE_ENTITY_ID },
         mainEntityOfPage: { '@type': 'WebPage', '@id': getAbsoluteUrl(path) },
         url: getAbsoluteUrl(path), inLanguage: 'fa-IR', articleSection: category,
       }} />

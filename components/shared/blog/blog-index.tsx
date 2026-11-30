@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CONTACT_PATH } from '@/lib/store-brand'
 import { blogCategories, blogCategoryHref, type BlogCategory } from '@/lib/blog'
 import { ArticleCards } from './article-cards'
 import type { getBlogPage } from '@/lib/blog-data'
@@ -41,6 +42,7 @@ export function BlogIndex({ category, page, articles, pages }: Awaited<ReturnTyp
           <p className="rounded-xl border p-6 text-muted-foreground">هنوز مقاله‌ای منتشر نشده است.</p>
         )}
       </section>
+      {!category && <Link href={CONTACT_PATH} className="inline-block text-sm underline underline-offset-4">تماس و مراجعه حضوری به ویورا</Link>}
       {pages > 1 && <nav aria-label="صفحه‌های مجله" className="flex items-center justify-center gap-5">
         {page > 1 && <Link className="underline" href={pageHref(path, page - 1)}>صفحه قبل</Link>}
         <span>{page.toLocaleString('fa-IR')} از {pages.toLocaleString('fa-IR')}</span>

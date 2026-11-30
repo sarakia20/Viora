@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { STORE_ADDRESS, STORE_LABEL, STORE_NAME, STORE_PHONE, STORE_SOCIAL } from '@/lib/store-brand'
+import { CONTACT_PATH, STORE_PHONE_HREF, STORE_ADDRESS, STORE_LABEL, STORE_NAME, STORE_PHONE, STORE_SOCIAL } from '@/lib/store-brand'
 import {
   BadgeCheck,
   Headphones,
@@ -38,8 +38,9 @@ export default function Footer() {
       <footer className='border-t border-slate-200 bg-white text-slate-600'>
         <div className='mx-auto max-w-7xl px-4 pb-4 pt-8'>
           <div className='mb-8 space-y-3 text-center text-sm text-slate-600'>
-            <p>شماره تماس: {STORE_PHONE}</p>
+            <p>شماره تماس: <a href={STORE_PHONE_HREF} className="underline"><bdi dir="ltr">{STORE_PHONE}</bdi></a></p>
             <p>آدرس: {STORE_ADDRESS}</p>
+            <Link href={CONTACT_PATH} className='me-4 inline-block underline'>تماس با ما</Link>
             <Link href='/blog' className='me-4 inline-block underline'>مجله ویورا</Link>
             <Link href='/page/about-us' className='inline-block underline'>
               درباره {STORE_NAME}
@@ -75,6 +76,7 @@ export default function Footer() {
                 </p>
 
                 <Link
+                  aria-label='تلگرام ویورا'
                   href={STORE_SOCIAL.telegram}
                   target='_blank'
                   rel='noopener noreferrer'
@@ -84,6 +86,7 @@ export default function Footer() {
                 </Link>
 
                 <Link
+                  aria-label='اینستاگرام ویورا'
                   href={STORE_SOCIAL.instagram}
                   target='_blank'
                   className='hover:text-slate-700'

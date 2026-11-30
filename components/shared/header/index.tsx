@@ -1,4 +1,4 @@
-import { STORE_LABEL } from '@/lib/store-brand'
+import { CONTACT_PATH, STORE_LABEL, STORE_LOGO } from '@/lib/store-brand'
 import Image from 'next/image'
 import Link from 'next/link'
 import Menu from './menu'
@@ -12,8 +12,8 @@ import { getTranslations } from 'next-intl/server'
 export default async function Header() {
   const [{ site }, t, faucetMenuGroups] = await Promise.all([getSetting(), getTranslations(), getFaucetMenuGroups()])
   const magazineLink = { href: '/blog', label: 'مجله ویورا' }
-  const navigation = [...data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) })), magazineLink]
-  const logoSrc = site.logo === '/icons/logo.svg' ? '/icons/viora-logo.png' : site.logo
+  const navigation = [...data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) })), magazineLink, { href: CONTACT_PATH, label: 'تماس با ما' }]
+  const logoSrc = site.logo === '/icons/logo.svg' ? STORE_LOGO : site.logo
 
   return (
     <header className='sticky top-0 z-50 bg-white text-slate-700 shadow-sm border-b border-slate-200'>

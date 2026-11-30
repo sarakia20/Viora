@@ -221,6 +221,7 @@ test('sitemap includes only populated new landings and published product query',
   }).default
   const urls = (await sitemap()).map(item => item.url)
   assert.deepEqual(filter, { isPublished: true })
+  assert.ok(urls.includes('https://viora-store.ir/page/contact-us'))
   assert.ok(urls.includes('https://viora-store.ir/category/cooktops'))
   assert.ok(urls.includes('https://viora-store.ir/category/flush-tanks'))
   assert.ok(!urls.includes('https://viora-store.ir/category/hoods'))

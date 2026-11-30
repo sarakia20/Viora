@@ -1,5 +1,6 @@
+import Link from 'next/link'
 import { publicMetadata } from '@/lib/public-seo'
-import { STORE_ADDRESS, STORE_ALTERNATE_NAME, STORE_LABEL, STORE_NAME, STORE_PHONE } from '@/lib/store-brand'
+import { CONTACT_PATH, STORE_ADDRESS, STORE_PHONE_HREF, STORE_ALTERNATE_NAME, STORE_LABEL, STORE_NAME, STORE_PHONE } from '@/lib/store-brand'
 
 export const metadata = publicMetadata({
   title: `درباره ${STORE_LABEL} | تجهیزات ساختمان و آشپزخانه`,
@@ -10,9 +11,9 @@ export const metadata = publicMetadata({
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-5xl px-3 py-6 text-right sm:px-4 sm:py-10">
+    <div dir="rtl" className="mx-auto w-full max-w-5xl py-3 sm:py-6">
 
-      <div className="rounded-3xl bg-slate-900 text-white p-10 mb-8 text-center">
+      <div className="rounded-3xl bg-slate-900 text-white p-6 sm:p-10 mb-8 text-center">
         <h1 className="mb-3 text-2xl font-bold sm:text-3xl">درباره ویورا</h1>
         <p className="text-slate-300">
           {STORE_NAME} ({STORE_ALTERNATE_NAME})، فروشگاه تخصصی تجهیزات ساختمان، آشپزخانه، سرویس بهداشتی و تأمین متریال بازسازی است.
@@ -44,10 +45,10 @@ export default function AboutPage() {
           </h2>
 
           <ul className="grid md:grid-cols-2 gap-3 text-slate-700">
-            <li className="bg-slate-50 p-3 rounded-lg">شیرآلات</li>
-            <li className="bg-slate-50 p-3 rounded-lg">چینی آلات بهداشتی</li>
-            <li className="bg-slate-50 p-3 rounded-lg">تجهیزات آشپزخانه</li>
-            <li className="bg-slate-50 p-3 rounded-lg">کاشی و سرامیک</li>
+            <li className="bg-slate-50 p-3 rounded-lg"><Link href="/category/faucets" className="block hover:underline">شیرآلات</Link></li>
+            <li className="bg-slate-50 p-3 rounded-lg"><Link href="/category/sanitary-ware" className="block hover:underline">چینی‌آلات بهداشتی</Link></li>
+            <li className="bg-slate-50 p-3 rounded-lg"><Link href="/category/kitchen-equipment" className="block hover:underline">تجهیزات آشپزخانه</Link></li>
+            <li className="bg-slate-50 p-3 rounded-lg"><Link href="/category/tiles-and-ceramics" className="block hover:underline">کاشی و سرامیک</Link></li>
           </ul>
         </div>
 
@@ -70,14 +71,18 @@ export default function AboutPage() {
           </h2>
 
           <div className="space-y-3 text-slate-700">
-            <p>📞 تلفن: {STORE_PHONE}</p>
+            <p>تلفن <a href={STORE_PHONE_HREF} className="underline"><bdi dir="ltr">{STORE_PHONE}</bdi></a></p>
             
-            <p>📍آدرس: {STORE_ADDRESS}</p>
+            <address className="not-italic leading-8">{STORE_ADDRESS}</address>
+            <div className="flex flex-wrap gap-4">
+              <Link href={CONTACT_PATH} className="underline underline-offset-4">اطلاعات مراجعه حضوری</Link>
+              <Link href="/blog" className="underline underline-offset-4">مجله ویورا</Link>
+            </div>
             
           </div>
         </div>
 
       </div>
-    </main>
+    </div>
   )
 }

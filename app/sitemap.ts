@@ -6,6 +6,7 @@ import { readPublishedCatalog } from '@/lib/catalog-data'
 import { brandHref, buildCatalogLandings, collectionHref, getExactCollection } from '@/lib/catalog-landings'
 import { categoryConfig, getCategoryLandingPath, type CategoryConfig } from '@/lib/category-config'
 import { pageHref } from '@/lib/public-seo'
+import { CONTACT_PATH } from '@/lib/store-brand'
 import { getAbsoluteUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, articles] = await Promise.all([readPublishedCatalog(), getBlogSitemapEntries()])
   const { brands, subcategories, selected } = buildCatalogLandings(products)
   const categories = new Set(products.map((product) => product.category))
-  const paths = new Set(['/', '/page/about-us', '/blog'])
+  const paths = new Set(['/', '/page/about-us', CONTACT_PATH, '/blog'])
   for (const { category } of articles) {
     if (isBlogCategory(category)) paths.add(blogCategoryHref(category))
   }

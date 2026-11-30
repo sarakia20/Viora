@@ -149,7 +149,7 @@ test('missing/unpublished products are not rendered and database errors remain e
   await assert.rejects(loadPage(null, new Error('database unavailable')).default(props()), /database unavailable/)
 })
 
-test('Organization/WebSite publish consistent brand identities and verified contact details', async () => {
+test('HomeGoodsStore and WebSite share one brand identity and the recorded contact details', async () => {
   let site = null
   let fail = false
   const store = load('lib/store-schema.ts', {
@@ -161,6 +161,7 @@ test('Organization/WebSite publish consistent brand identities and verified cont
   })
   const empty = await store.getStoreJsonLd()
   assert.equal(empty['@graph'].length, 2)
+  assert.deepEqual(empty['@graph'].map(node => node['@type']), ['HomeGoodsStore', 'WebSite'])
   for (const node of empty['@graph']) {
     assert.equal(node.name, 'ویورا')
     assert.equal(node.alternateName, 'Viora')
@@ -169,17 +170,25 @@ test('Organization/WebSite publish consistent brand identities and verified cont
     'https://www.instagram.com/viora.rm/',
     'https://t.me/Viora_RM',
   ])
-  assert.equal(empty['@graph'][0].telephone, '09102145452')
-  assert.equal(empty['@graph'][0].address, 'تهران، شهرری، خیابان غیوری شمالی، بالاتر از چهارراه خط آهن، نبش کوچه بیاتی، پلاک ۶۲')
-  assert.ok(!('logo' in empty['@graph'][0]))
+  assert.equal(empty['@graph'][0].telephone, '+989102145452')
+  assert.deepEqual(empty['@graph'][0].address, {
+    '@type': 'PostalAddress', addressCountry: 'IR', addressRegion: 'تهران', addressLocality: 'شهرری',
+    streetAddress: 'خیابان غیوری شمالی، بالاتر از چهارراه خط آهن، نبش کوچه بیاتی، پلاک ۶۲',
+  })
+  const localLogo = 'https://viora-store.ir/icons/viora-logo.png'
+  assert.equal(empty['@graph'][0].logo, localLogo)
+  for (const field of ['geo', 'openingHoursSpecification', 'hasMap', 'aggregateRating', 'review', 'areaServed']) {
+    assert.ok(!(field in empty['@graph'][0]), field)
+  }
   site = { logo: '/real-logo.webp', phone: '+1 (123) 456-7890', email: 'admin@example.com', address: 'ایران' }
   const graph = (await store.getStoreJsonLd())['@graph']
   assert.equal(graph[0].logo, 'https://viora-store.ir/real-logo.webp')
   assert.equal(graph[0].telephone, empty['@graph'][0].telephone)
-  assert.equal(graph[0].address, empty['@graph'][0].address)
+  assert.deepEqual(graph[0].address, empty['@graph'][0].address)
   assert.ok(!('email' in graph[0]))
   assert.equal(graph[1].publisher['@id'], graph[0]['@id'])
-  assert.equal(store.buildStoreJsonLd({ logo: 'javascript:alert(1)' })['@graph'][0].logo, undefined)
+  assert.equal(store.buildStoreJsonLd({ logo: 'javascript:alert(1)' })['@graph'][0].logo, localLogo)
+  assert.equal(store.buildStoreJsonLd({ logo: '/icons/logo.svg' })['@graph'][0].logo, localLogo)
   fail = true
   assert.deepEqual(await store.getStoreJsonLd(), empty, 'optional settings failure does not break storefront')
 })
