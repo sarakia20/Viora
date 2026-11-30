@@ -8,6 +8,7 @@ import { getCategoryConfig } from './lib/category-config'
 
 const intl = createMiddleware(routing)
 const publicPath = /^(?:\/|\/(?:search|sign-in|sign-up)|\/cart(?:\/[^/]+)?|\/(?:product|category|page|subcategory)\/[^/]+|\/brand\/[^/]+(?:\/[^/]+)?)\/?$/
+const blogPath = /^\/blog(?:\/[a-z0-9-]+|\/category\/[a-z0-9-]+)?\/?$/
 const legacyLocale = /^\/(?:fa|en|en-US|fr|ar)(?=\/|$)/
 const protect = NextAuth({ ...authConfig, callbacks: {} }).auth((request, _event: NextFetchEvent) => {
   if (request.auth) return intl(request)
@@ -22,10 +23,11 @@ export default function middleware(request: NextRequest, event: NextFetchEvent) 
   const stripped = originalPath.replace(legacyLocale, '') || '/'
   const categoryMatch = /^\/category\/([^/]+)$/.exec(stripped)
   const knownCategory = !categoryMatch || Boolean(getCategoryConfig(categoryMatch[1]))
-  if ((publicPath.test(stripped) && knownCategory) || isPrivatePath(stripped)) {
+  if (((publicPath.test(stripped) && knownCategory) || blogPath.test(stripped)) || isPrivatePath(stripped)) {
     url.pathname = stripped
   }
-  const paginated = url.pathname === '/search' ||
+  const paginated = url.pathname === '/search' || url.pathname === '/blog' ||
+    url.pathname.startsWith('/blog/category/') ||
     (url.pathname === stripped && Boolean(categoryMatch) && knownCategory)
   const pages = url.searchParams.getAll('page')
   if (paginated && pages.length === 1 && /^\d+$/.test(pages[0])) {

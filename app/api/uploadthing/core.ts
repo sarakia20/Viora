@@ -2,6 +2,8 @@ import { createUploadthing, type FileRouter } from 'uploadthing/next'
 import { UploadThingError } from 'uploadthing/server'
 import { auth } from '@/auth'
 
+import { requireAdmin } from '@/lib/auth-guard'
+
 const f = createUploadthing()
 
 // FileRouter for your app, can contain multiple FileRoutes
@@ -28,6 +30,14 @@ export const ourFileRouter = {
       // !!! Whatever is returned here is sent to the clientside `onClientUploadComplete` callback
       return { uploadedBy: metadata.userId }
     }),
+  articleImageUploader: f({ image: { maxFileSize: '4MB', maxFileCount: 1 } })
+    .middleware(async () => {
+      const session = await requireAdmin().catch(() => {
+        throw new UploadThingError('Unauthorized')
+      })
+      return { userId: session.user.id }
+    })
+    .onUploadComplete(async () => ({})),
 } satisfies FileRouter
 
 export type OurFileRouter = typeof ourFileRouter

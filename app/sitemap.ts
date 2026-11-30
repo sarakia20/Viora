@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next'
+import { articleHref, blogCategoryHref, isBlogCategory } from '@/lib/blog'
+import { getBlogSitemapEntries } from '@/lib/blog-data'
 
 import { readPublishedCatalog } from '@/lib/catalog-data'
 import { brandHref, buildCatalogLandings, collectionHref, getExactCollection } from '@/lib/catalog-landings'
@@ -9,10 +11,13 @@ import { getAbsoluteUrl } from '@/lib/site-url'
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await readPublishedCatalog()
+  const [products, articles] = await Promise.all([readPublishedCatalog(), getBlogSitemapEntries()])
   const { brands, subcategories, selected } = buildCatalogLandings(products)
   const categories = new Set(products.map((product) => product.category))
-  const paths = new Set(['/', '/page/about-us'])
+  const paths = new Set(['/', '/page/about-us', '/blog'])
+  for (const { category } of articles) {
+    if (isBlogCategory(category)) paths.add(blogCategoryHref(category))
+  }
   const landings: CategoryConfig[] = Object.values(categoryConfig)
   for (const category of landings) {
     if ((category.productCategories ?? [category.productCategory]).some((name) => categories.has(name))) {
@@ -35,5 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       paths.add(pageHref('/search', 1, selection))
     }
   }
-  return [...paths].map((path) => ({ url: getAbsoluteUrl(path) }))
+  return [
+    ...[...paths].map((path) => ({ url: getAbsoluteUrl(path) })),
+    ...articles.map(({ slug, publicUpdatedAt, publishedAt }) => ({
+      url: getAbsoluteUrl(articleHref(slug)), lastModified: publicUpdatedAt ?? publishedAt,
+    })),
+  ]
 }

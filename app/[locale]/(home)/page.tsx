@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import LatestArticles from '@/components/shared/blog/latest-articles'
 import { STORE_LABEL } from '@/lib/store-brand'
 import { HomeCard } from '@/components/shared/home/home-card'
 import { HomeCarousel } from '@/components/shared/home/home-carousel'
@@ -50,6 +52,9 @@ export default async function HomePage() {
           </CardContent>
         </Card>
       </div>
+      <Suspense fallback={null}>
+        <LatestArticles />
+      </Suspense>
     </>
   )
 }

@@ -40,6 +40,7 @@ export default function Footer() {
           <div className='mb-8 space-y-3 text-center text-sm text-slate-600'>
             <p>شماره تماس: {STORE_PHONE}</p>
             <p>آدرس: {STORE_ADDRESS}</p>
+            <Link href='/blog' className='me-4 inline-block underline'>مجله ویورا</Link>
             <Link href='/page/about-us' className='inline-block underline'>
               درباره {STORE_NAME}
             </Link>

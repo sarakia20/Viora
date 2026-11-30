@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
 
   images: {
     formats: ['image/avif', 'image/webp'],
+    remotePatterns: [
+      { protocol: 'https', hostname: '*.ufs.sh', pathname: '/f/*', search: '' },
+      { protocol: 'https', hostname: 'utfs.io', pathname: '/f/*', search: '' },
+    ],
     qualities: [75, 85],
     minimumCacheTTL: 86400,
   },

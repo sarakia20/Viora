@@ -11,6 +11,8 @@ import { getTranslations } from 'next-intl/server'
 
 export default async function Header() {
   const [{ site }, t, faucetMenuGroups] = await Promise.all([getSetting(), getTranslations(), getFaucetMenuGroups()])
+  const magazineLink = { href: '/blog', label: 'مجله ویورا' }
+  const navigation = [...data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) })), magazineLink]
   const logoSrc = site.logo === '/icons/logo.svg' ? '/icons/viora-logo.png' : site.logo
 
   return (
@@ -21,7 +23,7 @@ export default async function Header() {
         {/* Main header */}
         <div className='flex min-h-14 items-center justify-between gap-2 md:min-h-16'>
           <div className='flex min-w-0 items-center gap-1'>
-            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) }))} />
+            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={navigation} />
 
           <Link
             href='/'
@@ -71,16 +73,14 @@ export default async function Header() {
 
           <div className='flex flex-1 gap-1 overflow-x-auto whitespace-nowrap scrollbar-hide'>
 
-            {data.headerMenus
-              .slice(0, 4)
-              .map((menu) => (
+            {navigation.map((menu) => (
 
               <Link
                 href={menu.href}
                 key={menu.href}
                 className='shrink-0 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900'
               >
-                {t('Header.' + menu.name)}
+                {menu.label}
               </Link>
 
             ))}

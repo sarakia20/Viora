@@ -32,6 +32,10 @@ const links = [
     href: '/admin/web-pages',
   },
   {
+    title: 'مقالات مجله',
+    href: '/admin/articles',
+  },
+  {
     title: 'تنظیمات',
     href: '/admin/settings',
   },
