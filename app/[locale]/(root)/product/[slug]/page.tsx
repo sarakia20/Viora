@@ -23,6 +23,7 @@ import { getTranslations } from 'next-intl/server'
 import { brandHref, collectionHref, getBrandSlug, getProductCollection } from '@/lib/catalog-landings'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import { parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
+import { getProductOptions } from '@/lib/product-selection-url'
 import { getProductImageAlt, getRequestedVariantIndex } from '@/lib/product-variant'
 import { getAbsoluteUrl } from '@/lib/site-url'
 import { notFound } from 'next/navigation'
@@ -87,10 +88,12 @@ export default async function ProductDetails(props: ProductPageProps) {
   const product = await getPublicProductOrNotFound(slug)
 
   const selectedIndex = getRequestedVariantIndex(product, searchParams) ?? 0
-  const size = typeof searchParams.size === 'string' && product.sizes.includes(searchParams.size)
-    ? searchParams.size : product.sizes[0] || ''
-  const color = typeof searchParams.color === 'string' && product.colors.includes(searchParams.color)
-    ? searchParams.color : product.colors[0] || ''
+  const sizes = getProductOptions(product.sizes)
+  const colors = getProductOptions(product.colors)
+  const size = typeof searchParams.size === 'string' && sizes.includes(searchParams.size)
+    ? searchParams.size : sizes[0] || ''
+  const color = typeof searchParams.color === 'string' && colors.includes(searchParams.color)
+    ? searchParams.color : colors[0] || ''
   const productJsonLd = getProductJsonLd(product, selectedIndex)
   const breadcrumbs = [{ name: 'خانه', href: '/' }]
   const brandSlug = getBrandSlug(product.brand)
@@ -128,7 +131,7 @@ export default async function ProductDetails(props: ProductPageProps) {
     getTranslations(),
   ])
   const hasVariants = Boolean(product.variants?.length)
-  const hasColorOptions = product.colors.length > 0
+  const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
       description={product.description}
@@ -195,7 +198,7 @@ export default async function ProductDetails(props: ProductPageProps) {
               {hasColorOptions && <Separator />}
             </div>
 
-            {(hasColorOptions || product.sizes.length > 0) && (
+            {(hasColorOptions || sizes.length > 0) && (
               <div>
                 <SelectVariant
                   product={product}

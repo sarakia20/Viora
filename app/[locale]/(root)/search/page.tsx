@@ -21,7 +21,7 @@ import {
 import { IProduct } from '@/lib/db/models/product.model'
 import { getCatalogLandings, getFaucetMenuGroups } from '@/lib/catalog-data'
 import { brandHref, collectionHref, getBrandSlug, getExactCollection } from '@/lib/catalog-landings'
-import { getCategoryLandingPath } from '@/lib/category-config'
+import { getCategoryConfig, getCategoryLandingPath } from '@/lib/category-config'
 import { flushTankCategory } from '@/lib/flush-tank-catalog'
 import ProductSortSelector from '@/components/shared/product/product-sort-selector'
 import { catalogSort } from '@/lib/catalog-order'
@@ -298,11 +298,18 @@ export async function generateMetadata(props: { searchParams: Promise<QueryParam
   const brand = brandSlug ? (await getCatalogLandings()).brands.get(brandSlug) : undefined
   const equivalentBrand = brandSlug && brand && brand.products.length === data.totalProducts &&
     brand.products.every(product => product.brand === rawBrand) ? brandHref(brandSlug) : undefined
+  const landingConfig = landing && page > 1 && !filtered
+    ? getCategoryConfig(landing.slice('/category/'.length)) : undefined
+  // An unfiltered search uses the same query, catalog sort and page size as the
+  // landing only when both routes select the exact same stored category.
+  const landingCategories = landingConfig && (landingConfig.productCategories ?? [landingConfig.productCategory])
+  const landingPage = landing && landingCategories?.length === 1 && landingCategories[0] === category
+    ? pageHref(landing, page) : landing
   const index = hasCategory && !filtered && !landing && !collection && data.totalProducts > 0
   return publicMetadata({
     title: page > 1 ? `${seo.title} - صفحه ${page}` : seo.title,
     description: seo.description,
-    path: (equivalentBrand ? pageHref(equivalentBrand, page) : landing) ?? (collection ? pageHref(collectionHref(collection.slug), filtered ? 1 : page)
+    path: (equivalentBrand ? pageHref(equivalentBrand, page) : landingPage) ?? (collection ? pageHref(collectionHref(collection.slug), filtered ? 1 : page)
       : pageHref('/search', filtered ? 1 : page, selection)),
     index,
   })

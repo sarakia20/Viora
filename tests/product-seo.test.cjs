@@ -37,6 +37,7 @@ function loadPage(value = product, error, relatedProducts = []) {
     '@/lib/product-seo': seo,
     '@/lib/public-seo': load('lib/public-seo.ts'),
     '@/lib/product-variant': load('lib/product-variant.ts'),
+    '@/lib/product-selection-url': load('lib/product-selection-url.ts'),
     '@/lib/site-url': load('lib/site-url.ts'),
     '@/lib/category-config': load('lib/category-config.ts'),
     '@/lib/catalog-landings': load('lib/catalog-landings.ts'),

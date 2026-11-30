@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 import authConfig, { isPrivatePath } from './auth.config'
 import { routing } from './i18n/routing'
 import { getCategoryConfig } from './lib/category-config'
+import { cleanProductSelectionParams } from './lib/product-selection-url'
 
 const intl = createMiddleware(routing)
 const publicPath = /^(?:\/|\/(?:search|sign-in|sign-up)|\/cart(?:\/[^/]+)?|\/(?:product|category|page|subcategory)\/[^/]+|\/brand\/[^/]+(?:\/[^/]+)?)\/?$/
@@ -25,6 +26,10 @@ export default function middleware(request: NextRequest, event: NextFetchEvent) 
   const knownCategory = !categoryMatch || Boolean(getCategoryConfig(categoryMatch[1]))
   if (((publicPath.test(stripped) && knownCategory) || blogPath.test(stripped)) || isPrivatePath(stripped)) {
     url.pathname = stripped
+  }
+  if (/^\/product\/[^/]+$/.test(url.pathname)) {
+    const cleaned = cleanProductSelectionParams(url.searchParams)
+    if (cleaned) url.search = cleaned.toString()
   }
   const paginated = url.pathname === '/search' || url.pathname === '/blog' ||
     url.pathname.startsWith('/blog/category/') ||

@@ -2,6 +2,7 @@ import ColorSwatch, { colorOptionClassName, colorOptionsClassName } from './colo
 import { Button } from '@/components/ui/button'
 import { IProduct } from '@/lib/db/models/product.model'
 import Link from 'next/link'
+import { getLegacySelectionHref, getProductOptions } from '@/lib/product-selection-url'
 
 export default function SelectVariant({
   product,
@@ -12,17 +13,19 @@ export default function SelectVariant({
   color: string
   size: string
 }) {
-  const selectedColor = color || product.colors[0]
-  const selectedSize = size || product.sizes[0]
+  const colors = getProductOptions(product.colors)
+  const sizes = getProductOptions(product.sizes)
+  const selectedColor = colors.includes(color) ? color : colors[0]
+  const selectedSize = sizes.includes(size) ? size : sizes[0]
 
   return (
     <>
-      {product.colors.length > 0 && (
+      {colors.length > 0 && (
         <div className='space-y-2'>
           <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900'>{selectedColor}</span></div>
 
           <div className={colorOptionsClassName}>
-            {product.colors.map((x: string) => (
+            {colors.map((x: string) => (
               <Button
                 key={x}
                 asChild
@@ -35,10 +38,7 @@ export default function SelectVariant({
                   aria-current={selectedColor === x ? 'true' : undefined}
                   replace
                   scroll={false}
-                  href={`?${new URLSearchParams({
-                    color: x,
-                    size: selectedSize,
-                  })}`}
+                  href={getLegacySelectionHref(x, selectedSize)}
                 >
                   <ColorSwatch name={x} />
                 </Link>
@@ -48,12 +48,12 @@ export default function SelectVariant({
         </div>
       )}
 
-      {product.sizes.length > 0 && (
+      {sizes.length > 0 && (
         <div className='mt-4 space-y-2'>
           <div className='font-medium'>سایز:</div>
 
           <div className='flex flex-wrap gap-2'>
-            {product.sizes.map((x: string) => (
+            {sizes.map((x: string) => (
               <Button
                 asChild
                 variant='outline'
@@ -67,10 +67,7 @@ export default function SelectVariant({
                 <Link
                   replace
                   scroll={false}
-                  href={`?${new URLSearchParams({
-                    color: selectedColor,
-                    size: x,
-                  })}`}
+                  href={getLegacySelectionHref(selectedColor, x)}
                 >
                   {x}
                 </Link>

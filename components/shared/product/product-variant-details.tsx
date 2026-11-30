@@ -7,6 +7,7 @@ import { Check } from 'lucide-react'
 import { IProduct } from '@/lib/db/models/product.model'
 import { generateId, round2 } from '@/lib/utils'
 import { DEFAULT_PRODUCT_VARIANT_INDEX, getProductImageAlt, getProductVariant, getVariantImage, getVariantSelection } from '@/lib/product-variant'
+import { getProductOptions, updateProductVariantUrl } from '@/lib/product-selection-url'
 import { getProductStock, hasProductPrice } from '@/lib/product-display'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '@/lib/store-images'
 import { Card, CardContent } from '@/components/ui/card'
@@ -39,6 +40,7 @@ export default function ProductVariantDetails({
   if (!selectedVariant) return null
 
   const selections = variants.map(getVariantSelection)
+  const sizes = getProductOptions(product.sizes)
   const hasQualityGrades = selections.every(({ key }) => key === 'grade')
   const selectedGrade = selections[selectedVariantIndex]?.label
   const galleryImage = getVariantImage(product.slug, selectedVariant)
@@ -48,12 +50,17 @@ export default function ProductVariantDetails({
   function selectVariant(index: number) {
     setSelectedVariantIndex(index)
     if (typeof window === 'undefined') return
-    const selection = selections[index]
     const url = new URL(window.location.href)
-    url.searchParams.delete('color')
-    url.searchParams.delete('grade')
-    url.searchParams.set(selection.key, selection.value)
-    window.history.replaceState(null, '', url)
+    const requestedSize = url.searchParams.get('size')
+    const size = requestedSize !== null && sizes.includes(requestedSize) ? selectedSize : undefined
+    window.history.replaceState(null, '', updateProductVariantUrl(url, selections[index], size, sizes))
+  }
+
+  function selectSize(size: string) {
+    setSelectedSize(size)
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    window.history.replaceState(null, '', updateProductVariantUrl(url, selections[selectedVariantIndex], size, sizes))
   }
 
   const stock = getProductStock(product, selectedVariant)
@@ -132,15 +139,15 @@ export default function ProductVariantDetails({
           </div>
         )}
 
-        {product.sizes.length > 0 && (
+        {sizes.length > 0 && (
           <div className='mt-2 space-y-2'>
             <div className='font-medium'>سایز:</div>
             <div className='flex flex-wrap gap-2'>
-              {product.sizes.map((size) => (
+              {sizes.map((size) => (
                 <button
                   key={size}
                   type='button'
-                  onClick={() => setSelectedSize(size)}
+                  onClick={() => selectSize(size)}
                   aria-pressed={selectedSize === size}
                   className={
                     selectedSize === size
