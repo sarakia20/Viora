@@ -6,6 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/auth-guard'
 import { articleHref, articleInput, blogCategoryHref, type BlogCategory } from '@/lib/blog'
 import { getArticleOptions } from '@/lib/blog-links'
+import { applyArticleData } from '@/lib/article-publication'
+import { formatArticleIssue, getUnavailableArticleLinks } from '@/lib/article-validation'
 import { connectToDatabase } from '@/lib/db'
 import Article from '@/lib/db/models/article.model'
 
@@ -30,12 +32,7 @@ export async function saveArticle(id: string | null, _state: State, form: FormDa
     categoryPaths: [...new Set(form.getAll('categoryPaths'))],
     brandPaths: [...new Set(form.getAll('brandPaths'))],
   })
-  if (!parsed.success) {
-    const issue = parsed.error.issues.find(({ code }) => code === 'custom')
-    return { error: issue?.message === 'Invalid input' || !issue
-      ? 'عنوان، نامک، موضوع و طول فیلدها را بررسی کنید. برای هر گروه حداکثر ۲۰ پیوند انتخاب کنید.'
-      : issue.message }
-  }
+  if (!parsed.success) return { error: parsed.error.issues.map(formatArticleIssue).join('\n') }
 
   await connectToDatabase()
   let previousCategory: BlogCategory | undefined
@@ -48,23 +45,11 @@ export async function saveArticle(id: string | null, _state: State, form: FormDa
     }
     if (data.productIds.length || data.categoryPaths.length || data.brandPaths.length) {
       const options = await getArticleOptions()
-      const products = new Set(options.products.map(({ id }) => id))
-      const categories = new Set(options.categories.map(({ href }) => href))
-      const brands = new Set(options.brands.map(({ href }) => href))
-      if (data.productIds.some((key) => !products.has(key))
-        || data.categoryPaths.some((key) => !categories.has(key))
-        || data.brandPaths.some((key) => !brands.has(key))) {
-        return { error: 'یکی از پیوندهای انتخاب‌شده در فروشگاه در دسترس نیست.' }
-      }
+      const errors = getUnavailableArticleLinks(data, options)
+      if (errors.length) return { error: errors.join('\n') }
     }
     previousCategory = article.category
-    const previousStatus = article.status
-    const now = new Date()
-    article.set(data)
-    if (data.status === 'published') {
-      article.publishedAt ??= now
-      if (article.isModified() || previousStatus !== 'published') article.publicUpdatedAt = now
-    }
+    applyArticleData(article, data)
     await Article.init()
     await article.save()
   } catch (error) {

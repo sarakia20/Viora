@@ -40,7 +40,7 @@ async function getBrandLinks(): Promise<Link[]> {
 
 export async function getArticleOptions() {
   const [products, categories, brands] = await Promise.all([getProducts(), getCategoryLinks(), getBrandLinks()])
-  return { products: products.map(({ _id, name }) => ({ id: String(_id), name })), categories, brands }
+  return { products: products.map(({ _id, name, slug }) => ({ id: String(_id), name, slug })), categories, brands }
 }
 
 export async function getArticleLinks(article: Selections): Promise<Link[]> {

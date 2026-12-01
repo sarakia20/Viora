@@ -15,7 +15,7 @@ export function ArticleForm({ action, children }: { action: Action; children: Re
     }}>
       <fieldset className="min-w-0 space-y-4" disabled={pending}>{children}</fieldset>
       {pending && <p role="status">در حال ذخیره تغییرات…</p>}
-      {state.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">{state.error}</p>}
+      {state.error && <p role="alert" className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">{state.error}</p>}
     </form>
   )
 }

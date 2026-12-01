@@ -30,7 +30,7 @@ export function blogImagePath(value: string) {
   }
 }
 
-export const articleInput = z.object({
+export const articleFields = z.object({
   title: z.string().trim().min(1).max(160),
   slug: z.string().trim().pipe(blogSlug),
   summary: z.string().trim().max(320),
@@ -44,15 +44,19 @@ export const articleInput = z.object({
   categoryPaths: z.array(z.string().regex(/^\/category\/[a-z0-9-]+$/)).max(20),
   brandPaths: z.array(z.string().regex(/^\/brand\/(?:[a-z0-9-]|%[0-9A-F]{2})+$/i).max(500)).max(20),
   status: z.enum(['draft', 'published']),
-}).superRefine((article, context) => {
+})
+
+export const articleInput = articleFields.superRefine((article, context) => {
   if (article.image && !blogImagePath(article.image)) {
     context.addIssue({ code: 'custom', path: ['image'], message: 'نشانی تصویر شاخص معتبر نیست.' })
   }
   if (article.image && !article.imageAlt) {
     context.addIssue({ code: 'custom', path: ['imageAlt'], message: 'متن جایگزین تصویر را وارد کنید.' })
   }
-  if (article.status === 'published' && (!article.body || !article.summary || !article.image)) {
-    context.addIssue({ code: 'custom', message: 'برای انتشار، متن، خلاصه و تصویر شاخص لازم است.' })
+  if (article.status === 'published') {
+    for (const field of ['body', 'summary', 'image'] as const) {
+      if (!article[field]) context.addIssue({ code: 'custom', path: [field], message: 'برای انتشار الزامی است.' })
+    }
   }
 })
 
