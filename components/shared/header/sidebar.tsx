@@ -101,12 +101,7 @@ export default function Sidebar({
               </button>
             </div>
 
-            <div className='flex-1 overflow-y-auto px-3 py-3'>
-              {mobileLinks.map((link) => (
-                <Link key={link.href} href={link.href} onClick={closeAllMenus} className='block border-b border-slate-100 py-3 text-sm font-semibold text-slate-700'>
-                  {link.label}
-                </Link>
-              ))}
+            <div className='flex-1 overflow-y-auto px-3 py-2'>
               {megaItems.map((item) => {
                 const isFaucet = item.title === faucetCategory
                 const hasChildren = !isFaucet || faucetMenuGroups.length > 0
@@ -121,7 +116,7 @@ export default function Sidebar({
                       <Link
                         href={getCategoryHref(item.title)}
                         onClick={closeAllMenus}
-                        className='flex-1 py-4 text-sm font-bold text-slate-800'
+                        className='flex-1 py-2.5 text-sm font-bold text-slate-800'
                       >
                         {item.title}
                       </Link>
@@ -230,6 +225,11 @@ export default function Sidebar({
                   </div>
                 )
               })}
+              {mobileLinks.map((link) => (
+                <Link key={link.href} href={link.href} onClick={closeAllMenus} className='block border-b border-slate-100 py-2 text-sm font-semibold text-slate-700'>
+                  {link.label}
+                </Link>
+              ))}
             </div>
 
             <div className='border-t p-4'>
