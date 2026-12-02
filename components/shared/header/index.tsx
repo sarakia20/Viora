@@ -11,11 +11,13 @@ import { getTranslations } from 'next-intl/server'
 
 export default async function Header() {
   const [{ site }, t, faucetMenuGroups] = await Promise.all([getSetting(), getTranslations(), getFaucetMenuGroups()])
-  const magazineLink = { href: '/blog', label: 'مجله ویورا' }
-  const navigation = [...data.headerMenus.slice(0, 4).map((menu) => ({ href: menu.href, label: t('Header.' + menu.name) })), magazineLink, { href: CONTACT_PATH, label: 'تماس با ما' }]
-  const mobileNavigation = navigation.filter(
-    ({ href }) => href !== magazineLink.href && href !== '/search?tag=todays-deal'
-  )
+  const navigation = [
+    ...data.headerMenus.slice(1, 4).map((menu) => ({
+      href: menu.href,
+      label: t('Header.' + menu.name),
+    })),
+    { href: CONTACT_PATH, label: 'تماس با ما' },
+  ]
   const logoSrc = site.logo === '/icons/logo.svg' ? STORE_LOGO : site.logo
 
   return (
@@ -26,7 +28,7 @@ export default async function Header() {
         {/* Main header */}
         <div className='flex min-h-14 items-center justify-between gap-2 md:min-h-16'>
           <div className='flex min-w-0 items-center gap-1'>
-            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={mobileNavigation} />
+            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={navigation} />
 
           <Link
             href='/'
