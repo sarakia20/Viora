@@ -6,7 +6,7 @@ const { join } = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { MongoClient } = require('mongodb')
 const load = require('./helpers/load-typescript.cjs')
-const article = require('../content/articles/toilet-grade-comparison.json')
+const article = { ...require('../content/articles/toilet-grade-comparison.json'), status: 'draft' }
 
 test('article validation reports every missing publication field by name', () => {
   const { articleInput } = load('lib/blog.ts')
