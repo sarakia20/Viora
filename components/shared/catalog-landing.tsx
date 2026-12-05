@@ -5,7 +5,7 @@ import Pagination from '@/components/shared/pagination'
 import ProductCard from '@/components/shared/product/product-card'
 import { getAllProducts } from '@/lib/actions/product.actions'
 import { getCatalogLandings } from '@/lib/catalog-data'
-import { brandGuides, brandHref, categoryHref, collectionHref, getBrandSlug, type CatalogProduct } from '@/lib/catalog-landings'
+import { brandGuides, brandHref, categoryHref, collectionHref, collections, getBrandSlug, type CatalogProduct } from '@/lib/catalog-landings'
 import { isTrackingParam, normalizedPageHref, pageHref, parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
 import { getProductPath } from '@/lib/product-seo'
 import { getAbsoluteUrl } from '@/lib/site-url'
@@ -20,6 +20,7 @@ type Landing = {
   parents: CatalogLink[]
   related: CatalogLink[]
   filter?: boolean
+  showWhenEmpty?: boolean
 }
 
 export function categoryLinks(products: CatalogProduct[]) {
@@ -49,8 +50,9 @@ async function getLanding(kind: 'brand' | 'subcategory', slug: string, collectio
   const catalog = await getCatalogLandings()
   if (kind === 'subcategory') {
     const entry = catalog.subcategories.get(slug)
-    if (!entry) notFound()
-    const { definition, products } = entry
+    const definition = entry?.definition ?? collections.find(item => item.slug === slug && item.showWhenEmpty)
+    if (!definition) notFound()
+    const products = entry?.products ?? []
     return {
       ...definition, title: definition.label, path: collectionHref(slug), products,
       parents: [{ label: definition.category, href: categoryHref(definition.category) }],
@@ -102,11 +104,12 @@ export const getCatalogPage = cache(async (
   if (category !== undefined && (typeof category !== 'string' || !facets.some(link => link.label === category))) notFound()
   const normalized = normalizedPageHref(landing.path, page, query)
   const products = category ? landing.products.filter(product => product.category === category) : landing.products
-  const data = await getAllProducts({
+  const data = products.length ? await getAllProducts({
     slugs: products.map(product => product.slug),
     query: 'all', category: 'all', tag: 'all', sort: 'best-selling', page,
-  })
-  if (!data.totalProducts || page > data.totalPages) notFound()
+  }) : { products: [], totalProducts: 0, totalPages: 0, from: 0 }
+  const allowEmpty = landing.showWhenEmpty && page === 1 && !data.totalProducts
+  if (!allowEmpty && (!data.totalProducts || page > data.totalPages)) notFound()
   if (normalized) permanentRedirect(normalized)
   const filtered = Object.keys(query).some(key => key !== 'page' && !isTrackingParam(key))
   const canonical = pageHref(landing.path, filtered ? 1 : page)
@@ -116,10 +119,10 @@ export const getCatalogPage = cache(async (
 
 type Page = Awaited<ReturnType<typeof getCatalogPage>>
 
-export function catalogMetadata({ landing, page, canonical, filtered }: Page) {
+export function catalogMetadata({ landing, data, page, canonical, filtered }: Page) {
   return publicMetadata({
     title: `خرید ${landing.title}${page > 1 ? ' - صفحه ' + page : ''} | ویورا`,
-    description: landing.description, path: canonical, index: !filtered,
+    description: landing.description, path: canonical, index: !filtered && data.totalProducts > 0,
   })
 }
 
@@ -168,6 +171,7 @@ export function CatalogLanding({ result }: { result: Page }) {
     </nav>}
     <section aria-labelledby='catalog-products' className='space-y-4'>
       <h2 id='catalog-products' className='text-lg font-bold'>محصولات <span className='text-sm font-normal text-muted-foreground'>({data.totalProducts})</span></h2>
+      {data.totalProducts === 0 && <p className='text-sm text-muted-foreground'>هنوز محصولی در این زیر‌دسته منتشر نشده است.</p>}
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         {data.products.map((product, index) =>
           <ProductCard key={product.slug} product={product} priorityImage={index === 0} />)}

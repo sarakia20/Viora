@@ -206,6 +206,53 @@ test('new landings with no published products return notFound', async () => {
   assert.ok(await page.default(props('sink')), 'existing empty-category behavior is preserved')
 })
 
+test('freestanding gas ranges have a landing before publication and require the exact product category', async () => {
+  const slug = 'freestanding-gas-ranges'
+  const path = '/subcategory/' + slug
+  const label = 'اجاق گاز فردار'
+  const kitchen = 'تجهیزات آشپزخانه'
+  const category = 'اجاق گاز'
+  const { buildCatalogLandings } = load('lib/catalog-landings.ts')
+  const menu = load('lib/store-category-menu.ts')
+  const children = menu.categoryGroups[kitchen].find(item => item.title === category).children
+  assert.deepEqual(children, ['اجاق گاز استیل', 'اجاق گاز شیشه‌ای', 'اجاق گاز برقی', label])
+  assert.equal(menu.getSubCategoryHref(category, label), path)
+
+  const range = { slug: 'range', category, subCategory: label }
+  const unrelated = { ...range, slug: 'unrelated', category: 'گاز' }
+  let published = [unrelated]
+  const calls = []
+  const mocks = {
+    'next/navigation': { notFound() { throw new Error('NOT_FOUND') } },
+    '@/components/shared/pagination': () => null,
+    '@/components/shared/product/product-card': () => null,
+    '@/lib/catalog-data': {
+      getCatalogLandings: async () => buildCatalogLandings(published),
+      readPublishedCatalog: async () => published,
+    },
+    '@/lib/blog-data': { getBlogSitemapEntries: async () => [] },
+    '@/lib/actions/product.actions': { async getAllProducts({ slugs }) {
+      calls.push(slugs)
+      return { products: [range], totalProducts: 1, totalPages: 1, from: 1 }
+    } },
+  }
+  const page = load('app/[locale]/(root)/subcategory/[slug]/page.tsx', mocks, { URLSearchParams })
+  const sitemap = load('app/sitemap.ts', mocks, { URLSearchParams }).default
+  const hasLanding = entries => entries.some(entry => new URL(entry.url).pathname === path)
+  const empty = await page.generateMetadata(props(slug))
+  assert.equal(empty.robots.index, false)
+  assert.equal(new URL(empty.alternates.canonical).pathname, path)
+  assert.match(renderToStaticMarkup(await page.default(props(slug))), /هنوز محصولی/)
+  await assert.rejects(page.default(props(slug, { page: '2' })), /NOT_FOUND/)
+  assert.equal(calls.length, 0)
+  assert.equal(hasLanding(await sitemap()), false)
+
+  published = [unrelated, range]
+  assert.equal((await page.generateMetadata(props(slug))).robots.index, true)
+  assert.deepEqual(calls, [[range.slug]])
+  assert.equal(hasLanding(await sitemap()), true)
+})
+
 test('sitemap includes only populated new landings and published product query', async () => {
   let filter
   const sitemap = load('app/sitemap.ts', {

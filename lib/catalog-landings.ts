@@ -23,6 +23,7 @@ type Collection = {
   nameMatch?: RegExp
   description: string
   guide: string
+  showWhenEmpty?: boolean
 }
 
 // The selectors use recorded category names, or words verified in recorded product names.
@@ -96,6 +97,12 @@ export const collections: readonly Collection[] = [
     slug: 'steel-cooktops', label: 'اجاق گاز استیل', category: 'اجاق گاز', subCategory: 'اجاق گاز استیل',
     description: `مدل‌های اجاق گاز استیل ${STORE_NAME} را از نظر فضای برش کابینت، چیدمان شبکه‌ها و مشخصات هر مدل بررسی کنید.`,
     guide: 'قبل از مقایسه قیمت، ابعاد برش و موقعیت اتصال گاز را کنترل کنید. چیدمان شبکه‌ها در استفاده هم‌زمان از چند ظرف اهمیت دارد.',
+  },
+  {
+    slug: 'freestanding-gas-ranges', label: 'اجاق گاز فردار', category: 'اجاق گاز', subCategory: 'اجاق گاز فردار',
+    description: `برای انتخاب اجاق گاز فردار در ${STORE_NAME}، ابعاد بدنه، تعداد شعله‌ها و ظرفیت فر هر مدل را بررسی کنید.`,
+    guide: 'عرض و عمق فضای نصب و فضای لازم برای باز شدن در فر را اندازه بگیرید. ظرفیت فر و امکانات پخت را در مشخصات هر مدل مقایسه کنید.',
+    showWhenEmpty: true,
   },
 ]
 

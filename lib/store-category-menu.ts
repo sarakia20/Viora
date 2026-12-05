@@ -1,5 +1,6 @@
 import { faucetCategory, faucetGroups } from './faucet-catalog'
 import { getCategoryLandingPath } from '@/lib/category-config'
+import { collectionHref, getExactCollection } from '@/lib/catalog-landings'
 import { flushTankCategory, flushTankSubCategories } from '@/lib/flush-tank-catalog'
 
 type CategoryItem = {
@@ -36,6 +37,7 @@ export const categoryGroups: Record<string, CategoryItem[]> = {
         'اجاق گاز استیل',
         'اجاق گاز شیشه‌ای',
         'اجاق گاز برقی',
+        'اجاق گاز فردار',
       ],
     },
     { title: 'فر' },
@@ -71,6 +73,9 @@ export const getCategoryHref = (category: string) =>
   getCategoryLandingPath(category) ??
   `/search?category=${encodeURIComponent(category)}`
 
-export const getSubCategoryHref = (category: string, subCategory: string) =>
-  getCategoryLandingPath(subCategory) ??
-  `/search?category=${encodeURIComponent(category)}&subCategory=${encodeURIComponent(subCategory)}`
+export const getSubCategoryHref = (category: string, subCategory: string) => {
+  const collection = getExactCollection(category, subCategory)
+  if (collection?.showWhenEmpty) return collectionHref(collection.slug)
+  return getCategoryLandingPath(subCategory) ??
+    `/search?category=${encodeURIComponent(category)}&subCategory=${encodeURIComponent(subCategory)}`
+}
