@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useId, useState } from 'react'
-import { faucetCategory, faucetGroups, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
+import { faucetCategory, faucetGroups } from '@/lib/faucet-catalog'
 import { getSubCategoryHref } from '@/lib/store-category-menu'
 
 const styles = {
@@ -29,13 +29,11 @@ const styles = {
 
 type FaucetMenuProps = { variant: 'card' } | {
   variant: 'mobile' | 'desktop'
-  groups: ReturnType<typeof getVisibleFaucetGroups>
   onNavigate?: () => void
 }
 
 export default function FaucetMenu(props: FaucetMenuProps) {
   const { variant } = props
-  const groups = props.variant === 'card' ? faucetGroups : props.groups
   const onNavigate = props.variant === 'card' ? undefined : props.onNavigate
   const id = useId()
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -43,7 +41,7 @@ export default function FaucetMenu(props: FaucetMenuProps) {
 
   return (
     <ul className={variant === 'desktop' ? 'grid grid-cols-2 gap-x-12 gap-y-3' : variant === 'mobile' ? 'space-y-2 pb-4' : ''}>
-      {groups.map(({ title, all, children }, index) => {
+      {faucetGroups.map(({ title, all, children }, index) => {
         const isOpen = Boolean(expanded[title])
         const panelId = `${id}-${index}`
 

@@ -9,17 +9,15 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import FaucetMenu from '@/components/shared/faucet-menu'
-import { faucetCategory, type getVisibleFaucetGroups } from '@/lib/faucet-catalog'
+import { faucetCategory } from '@/lib/faucet-catalog'
 import { categoryGroups, getCategoryHref, getSubCategoryHref, usesSubCategoryLinks } from '@/lib/store-category-menu'
 
 export default function Sidebar({
   mobileOnly = false,
   mobileLinks = [],
-  faucetMenuGroups = [],
 }: {
   mobileOnly?: boolean
   mobileLinks?: { href: string; label: string }[]
-  faucetMenuGroups?: ReturnType<typeof getVisibleFaucetGroups>
 } = {}) {
   const [desktopOpen, setDesktopOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -104,8 +102,7 @@ export default function Sidebar({
             <div className='flex-1 overflow-y-auto px-3 py-2'>
               {megaItems.map((item) => {
                 const isFaucet = item.title === faucetCategory
-                const hasChildren = !isFaucet || faucetMenuGroups.length > 0
-                const isExpanded = hasChildren && expandedMobileCategory === item.title
+                const isExpanded = expandedMobileCategory === item.title
 
                 return (
                   <div
@@ -121,7 +118,7 @@ export default function Sidebar({
                         {item.title}
                       </Link>
 
-                      {hasChildren && <button
+                      <button
                         type='button'
                         onClick={() =>
                           setExpandedMobileCategory(
@@ -137,11 +134,11 @@ export default function Sidebar({
                             isExpanded ? 'rotate-180' : ''
                           }`}
                         />
-                      </button>}
+                      </button>
                     </div>
 
                     {isExpanded && (isFaucet ? (
-                      <FaucetMenu variant='mobile' groups={faucetMenuGroups} onNavigate={closeAllMenus} />
+                      <FaucetMenu variant='mobile' onNavigate={closeAllMenus} />
                     ) : (
                       <div className='space-y-2 pb-4'>
                         {item.children.map((child) => {
@@ -266,7 +263,7 @@ export default function Sidebar({
         </button>
 
         {desktopOpen && (
-          <div className='absolute right-0 top-full z-[9999] flex min-h-[440px] w-[min(900px,calc(100vw-2rem))] overflow-hidden rounded-b-xl border bg-white shadow-2xl'>
+          <div className={`absolute right-0 top-full z-[9999] flex w-[min(900px,calc(100vw-2rem))] overflow-hidden rounded-b-xl border bg-white shadow-2xl ${activeCategory === faucetCategory ? '' : 'min-h-[440px]'}`}>
             {/* Main categories */}
             <div className='w-64 shrink-0 border-l bg-slate-50 py-2'>
               {megaItems.map((item) => (
@@ -298,7 +295,7 @@ export default function Sidebar({
             {/* Children */}
             <div className='flex-1 bg-white p-6'>
               {activeItem?.title === faucetCategory ? (
-                <FaucetMenu variant='desktop' groups={faucetMenuGroups} onNavigate={closeAllMenus} />
+                <FaucetMenu variant='desktop' onNavigate={closeAllMenus} />
               ) : activeItem && (
                 <>
                   <Link

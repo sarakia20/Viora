@@ -15,7 +15,8 @@ import {
 } from '@/lib/store-category-menu'
 
 const chevronClass = 'h-4 w-4 shrink-0 text-slate-600 motion-safe:transition-transform'
-const panelClass = 'max-h-[200px] overflow-y-auto overscroll-y-contain border-t border-slate-200 bg-slate-50 px-1.5 py-1 [scrollbar-width:none] sm:px-3 md:max-h-[224px] [&::-webkit-scrollbar]:hidden'
+const panelClass = 'border-t border-slate-200 bg-slate-50 px-1.5 py-1 sm:px-3'
+const scrollablePanelClass = `${panelClass} max-h-[200px] overflow-y-auto overscroll-y-contain [scrollbar-width:none] md:max-h-[224px] [&::-webkit-scrollbar]:hidden`
 const toggleClass = 'flex w-11 shrink-0 items-center justify-end pe-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-700'
 
 // Match the grid columns after subtracting page padding, gaps and card borders.
@@ -96,7 +97,7 @@ export function HomeCard() {
               <div className='min-h-0 overflow-hidden'>
                 {isFaucet ? (
                   <div className={panelClass}><FaucetMenu variant='card' /></div>
-                ) : <ul className={panelClass}>
+                ) : <ul className={scrollablePanelClass}>
                   {categoryGroups[group].map(({ title, children }, childIndex) => {
                     const rowClass = 'flex min-h-9 items-center rounded-md px-2 py-1 text-xs font-semibold hover:bg-white sm:text-sm'
                     const label = <span className='line-clamp-2 min-w-0 whitespace-normal break-words'>{title}</span>

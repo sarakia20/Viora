@@ -5,12 +5,11 @@ import Menu from './menu'
 import Search from './search'
 import data from '@/lib/data'
 import Sidebar from './sidebar'
-import { getFaucetMenuGroups } from '@/lib/catalog-data'
 import { getSetting } from '@/lib/actions/setting.actions'
 import { getTranslations } from 'next-intl/server'
 
 export default async function Header() {
-  const [{ site }, t, faucetMenuGroups] = await Promise.all([getSetting(), getTranslations(), getFaucetMenuGroups()])
+  const [{ site }, t] = await Promise.all([getSetting(), getTranslations()])
   const navigation = [
     ...data.headerMenus.slice(1, 4).map((menu) => ({
       href: menu.href,
@@ -28,7 +27,7 @@ export default async function Header() {
         {/* Main header */}
         <div className='flex min-h-14 items-center justify-between gap-2 md:min-h-16'>
           <div className='flex min-w-0 items-center gap-1'>
-            <Sidebar faucetMenuGroups={faucetMenuGroups} mobileOnly mobileLinks={navigation} />
+            <Sidebar mobileOnly mobileLinks={navigation} />
 
           <Link
             href='/'
@@ -73,7 +72,7 @@ export default async function Header() {
 
         <div className='mx-auto flex h-11 max-w-[1440px] items-center gap-2 overflow-visible px-3 sm:px-4 lg:px-6'>
 
-          <Sidebar faucetMenuGroups={faucetMenuGroups} />
+          <Sidebar />
 
 
           <div className='flex flex-1 gap-1 overflow-x-auto whitespace-nowrap scrollbar-hide'>
