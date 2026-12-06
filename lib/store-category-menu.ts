@@ -28,6 +28,7 @@ export const categoryGroups: Record<string, CategoryItem[]> = {
       children: [
         'گرانیتی',
         'استیل توکار',
+        'استیل روکار',
         'سینک های دست ساز',
       ],
     },
