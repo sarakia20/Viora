@@ -5,10 +5,11 @@ import Pagination from '@/components/shared/pagination'
 import ProductCard from '@/components/shared/product/product-card'
 import { getAllProducts } from '@/lib/actions/product.actions'
 import { getCatalogLandings } from '@/lib/catalog-data'
-import { brandGuides, brandHref, categoryHref, collectionHref, collections, getBrandSlug, type CatalogProduct } from '@/lib/catalog-landings'
+import { brandGuides, brandHref, categoryHref, collectionHref, collections, type CatalogProduct } from '@/lib/catalog-landings'
 import { isTrackingParam, normalizedPageHref, pageHref, parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
 import { getProductPath } from '@/lib/product-seo'
 import { getAbsoluteUrl } from '@/lib/site-url'
+import { brandLinks, DiscoveryRows, subcategoryLinks } from './category-discovery'
 
 type CatalogLink = { label: string; href: string }
 type Landing = {
@@ -19,6 +20,7 @@ type Landing = {
   products: CatalogProduct[]
   parents: CatalogLink[]
   related: CatalogLink[]
+  discovery?: Parameters<typeof DiscoveryRows>[0]
   filter?: boolean
   showWhenEmpty?: boolean
 }
@@ -26,12 +28,6 @@ type Landing = {
 export function categoryLinks(products: CatalogProduct[]) {
   return [...new Set(products.map(product => product.category).filter(category => category && category !== 'all'))]
     .sort((a, b) => a.localeCompare(b, 'fa')).map(category => ({ label: category, href: categoryHref(category) }))
-}
-
-export function brandLinks(products: CatalogProduct[], catalog: Awaited<ReturnType<typeof getCatalogLandings>>) {
-  const slugs = new Set(products.map(product => getBrandSlug(product.brand)))
-  return [...catalog.brands].filter(([slug]) => slugs.has(slug))
-    .map(([slug, brand]) => ({ label: brand.label, href: brandHref(slug) }))
 }
 
 export function uniqueCatalogLinks(links: CatalogLink[]) {
@@ -56,11 +52,13 @@ async function getLanding(kind: 'brand' | 'subcategory', slug: string, collectio
     return {
       ...definition, title: definition.label, path: collectionHref(slug), products,
       parents: [{ label: definition.category, href: categoryHref(definition.category) }],
-      related: [
-        ...brandLinks(products, catalog),
-        ...catalog.selected.filter(item => item.configuration.collection === slug)
-          .map(({ configuration, brand }) => ({ label: definition.label + ' ' + brand.label, href: brandHref(configuration.brand) + '/' + slug })),
-      ],
+      related: catalog.selected.filter(item => item.configuration.collection === slug)
+        .map(({ configuration, brand }) => ({ label: definition.label + ' ' + brand.label, href: brandHref(configuration.brand) + '/' + slug })),
+      discovery: {
+        titles: { types: `انواع دیگر ${definition.category}`, brands: `برندهای ${definition.label}` },
+        links: products.length ? subcategoryLinks(catalog, [definition.category], slug) : [],
+        brands: brandLinks(products, catalog),
+      },
     }
   }
 
@@ -178,6 +176,7 @@ export function CatalogLanding({ result }: { result: Page }) {
       </div>
       {data.totalPages > 1 && <Pagination path={landing.path} query={paginationQuery} page={page} totalPages={data.totalPages} />}
     </section>
+    {page === 1 && landing.discovery && <DiscoveryRows {...landing.discovery} />}
     {page === 1 && <section className='space-y-3 rounded-lg border bg-card p-4 sm:p-6'>
       <h2 className='text-lg font-bold'>راهنمای انتخاب</h2>
       <p className='text-sm leading-7 text-muted-foreground'>{landing.guide}</p>

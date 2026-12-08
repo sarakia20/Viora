@@ -141,7 +141,11 @@ export default async function CategoryPage(props: {
         )}
       </section>
 
-      {page === 1 && <CategoryDiscovery categories={category.productCategories ?? [category.productCategory]} />}
+      {page === 1 && <CategoryDiscovery categories={category.productCategories ?? [category.productCategory]}
+        titles={{
+          types: `خرید بر اساس نوع ${category.productCategory}`,
+          brands: `برندهای ${category.h1.replace(/^خرید /, '')}`,
+        }} />}
 
       {page === 1 && (
         <section
