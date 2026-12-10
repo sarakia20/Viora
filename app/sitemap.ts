@@ -11,6 +11,17 @@ import { getAbsoluteUrl } from '@/lib/site-url'
 
 export const dynamic = 'force-dynamic'
 
+const xmlEntities: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+}
+
+// These legacy brand URLs return 404 on the storefront.
+const unavailableBrandSlugs = new Set(['داتیس', 'اخوان', 'گلسار-فارس', 'شودر', 'آوان'])
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, articles] = await Promise.all([readPublishedCatalog(), getBlogSitemapEntries()])
   const { brands, subcategories, selected } = buildCatalogLandings(products)
@@ -25,10 +36,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       paths.add('/category/' + category.slug)
     }
   }
-  for (const slug of brands.keys()) paths.add(brandHref(slug))
+  for (const slug of brands.keys()) {
+    if (!unavailableBrandSlugs.has(slug)) paths.add(brandHref(slug))
+  }
   for (const slug of subcategories.keys()) paths.add(collectionHref(slug))
   for (const { configuration } of selected) {
-    paths.add(brandHref(configuration.brand) + '/' + configuration.collection)
+    if (!unavailableBrandSlugs.has(configuration.brand)) {
+      paths.add(brandHref(configuration.brand) + '/' + configuration.collection)
+    }
   }
   for (const { slug, category, subCategory } of products) {
     // updatedAt includes operational mutations such as stock and sales counters.
@@ -46,5 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...articles.map(({ slug, publicUpdatedAt, publishedAt }) => ({
       url: getAbsoluteUrl(articleHref(slug)), lastModified: publicUpdatedAt ?? publishedAt,
     })),
-  ]
+  ].map((entry) => ({
+    ...entry,
+    // Next.js interpolates each URL directly into its <loc> element.
+    url: entry.url.replace(/[&<>"']/g, (character) => xmlEntities[character]),
+  }))
 }
