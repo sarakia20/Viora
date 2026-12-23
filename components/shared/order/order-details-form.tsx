@@ -109,7 +109,7 @@ export default function OrderDetailsForm({
               </TableHeader>
               <TableBody>
                 {items.map((item) => (
-                  <TableRow key={item.slug}>
+                  <TableRow key={JSON.stringify([item.clientId, item.slug, item.color, item.size])}>
                     <TableCell>
                       <Link
                         href={`/product/${item.slug}`}
@@ -121,7 +121,14 @@ export default function OrderDetailsForm({
                           width={50}
                           height={50}
                         ></Image>
-                        <span className='px-2'>{item.name}</span>
+                        <span className='px-2'>
+                          {item.name}
+                          {isAdmin && item.color?.trim() && (
+                            <span className='mt-1 block text-sm text-muted-foreground'>
+                              رنگ: <bdi>{item.color}</bdi>
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     </TableCell>
                     <TableCell>

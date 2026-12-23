@@ -55,11 +55,29 @@ test('checkout persistence and retries on local MongoDB', { timeout: 45000 }, as
     assert.ok(stored)
     assert.equal(stored.user.toString(), userId)
     assert.equal(stored.items[0].price, 1200)
+    assert.equal(stored.items[0].color, undefined)
     assert.equal(stored.totalPrice, 2400)
     assert.equal(stored.shippingPrice, 0)
     assert.equal(stored.shippingMethod, 'تیپاکس')
     assert.equal(stored.shippingAddress.province, 'فارس')
     assert.equal(stored.isPaid, false)
+  })
+
+  await t.test('keeps two colors separate with their catalog images and prices', async () => {
+    const variants = [
+      { color: 'سفید', image: '/white.png', price: 1200, countInStock: 4 },
+      { color: 'مشکی', image: '/black.png', price: 1500, countInStock: 3 },
+    ]
+    const colored = await Product.create({ ...product.toObject(), _id: new mongoose.Types.ObjectId(), slug: 'colored', variants })
+    const items = variants.map(({ color }) => ({
+      ...cart.items[0], product: colored.id, clientId: randomUUID(), color,
+    }))
+    const result = await actions.createOrder({ ...cart, items }, randomUUID())
+    assert.equal(result.success, true, result.message)
+    const stored = await Order.findById(result.data.orderId).lean()
+    assert.deepEqual(stored.items.map(({ color, image, price, countInStock }) =>
+      ({ color, image, price, countInStock })), variants)
+    assert.equal(stored.totalPrice, 5400)
   })
 
   await t.test('sequential retries and four simultaneous submissions create only one document', async () => {
