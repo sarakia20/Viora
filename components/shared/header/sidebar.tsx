@@ -1,5 +1,6 @@
 'use client'
 
+import { HoodMenu } from '@/components/shared/hood-menu'
 import Link from 'next/link'
 import {
   ChevronLeft,
@@ -13,9 +14,11 @@ import { faucetCategory } from '@/lib/faucet-catalog'
 import { categoryGroups, getCategoryHref, getSubCategoryHref, usesSubCategoryLinks } from '@/lib/store-category-menu'
 
 export default function Sidebar({
+  hoodTypes = [],
   mobileOnly = false,
   mobileLinks = [],
 }: {
+  hoodTypes?: string[]
   mobileOnly?: boolean
   mobileLinks?: { href: string; label: string }[]
 } = {}) {
@@ -144,6 +147,12 @@ export default function Sidebar({
                         {item.children.map((child) => {
                           const childExpanded =
                             expandedMobileChild === child.title
+
+                          if (child.title === 'هود') {
+                            return <HoodMenu key={child.title} types={hoodTypes} open={childExpanded}
+                              toggle={() => setExpandedMobileChild(childExpanded ? null : child.title)}
+                              close={closeAllMenus} />
+                          }
 
                           return (
                             <div
@@ -311,6 +320,12 @@ export default function Sidebar({
                     {activeItem.children.map((child) => {
                       const isOpen =
                         activeDesktopChild === child.title
+
+                      if (child.title === 'هود') {
+                        return <HoodMenu key={child.title} types={hoodTypes} open={isOpen}
+                          toggle={() => setActiveDesktopChild(isOpen ? null : child.title)}
+                          close={closeAllMenus} />
+                      }
 
                       return (
                         <div

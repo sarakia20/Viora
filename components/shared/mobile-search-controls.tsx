@@ -27,6 +27,7 @@ type SearchParams = {
 
 export default function MobileSearchControls({
   categories,
+  hoodTypes,
   faucetFilters,
   brands,
   tags,
@@ -38,6 +39,7 @@ export default function MobileSearchControls({
   sort,
 }: {
   categories: string[]
+  hoodTypes: string[]
   faucetFilters: readonly string[]
   brands: string[]
   tags: string[]
@@ -66,6 +68,7 @@ export default function MobileSearchControls({
             <SheetTitle>فیلترها</SheetTitle>
           </SheetHeader>
           <SearchSidebar
+            hoodTypes={hoodTypes}
             categories={categories}
             faucetFilters={faucetFilters}
             brands={brands}

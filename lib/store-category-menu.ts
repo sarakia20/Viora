@@ -80,3 +80,9 @@ export const getSubCategoryHref = (category: string, subCategory: string) => {
   return getCategoryLandingPath(subCategory) ??
     `/search?category=${encodeURIComponent(category)}&subCategory=${encodeURIComponent(subCategory)}`
 }
+
+export function hoodLabel(type: string) {
+  if (type === 'هود مخفی' || type === 'مخفی') return 'هود مخفی (توکار)'
+  if (type === 'هود مورب' || type === 'مورب') return 'هود مورب (دیواری)'
+  return type
+}

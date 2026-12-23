@@ -1,3 +1,4 @@
+import { getHoodTypes } from '@/lib/hood-types'
 import { STORE_NAME, STORE_LABEL } from '@/lib/store-brand'
 
 import Link from 'next/link'
@@ -374,9 +375,10 @@ export default async function SearchPage(props: { searchParams: Promise<QueryPar
       }
     : null
 
-  const [categories, tags, brands, faucetMenuGroups] = await Promise.all([
+  const [categories, tags, brands, faucetMenuGroups, hoodTypes] = await Promise.all([
     getAllCategories(), getAllTags(), getBrandsByCategory({ category, subCategory }),
     category === faucetCategory ? getFaucetMenuGroups() : [],
+    category === 'هود' ? getHoodTypes() : [],
   ])
   const availableFaucetFilters = faucetMenuGroups.flatMap(({ all, children }) => [all, ...children])
   const t = await getTranslations()
@@ -417,6 +419,7 @@ const cleanCategories = categories.filter(
   </div>
 
   <MobileSearchControls
+    hoodTypes={hoodTypes}
     categories={cleanCategories}
     faucetFilters={availableFaucetFilters}
     brands={brands}
@@ -496,6 +499,7 @@ const cleanCategories = categories.filter(
 
       {/* SIDEBAR جدید (دیجی‌کالا استایل) */}
       <SearchSidebar
+        hoodTypes={hoodTypes}
         categories={cleanCategories}
         faucetFilters={availableFaucetFilters}
         brands={brands}

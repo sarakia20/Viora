@@ -130,8 +130,11 @@ function CategoryGroup({
   )
 }
 
+import { hoodLabel } from '@/lib/store-category-menu'
+
 export default function SearchSidebar({
   categories,
+  hoodTypes,
   faucetFilters,
   brands,
   tags,
@@ -141,6 +144,7 @@ export default function SearchSidebar({
   tag,
 }: {
   categories: string[]
+  hoodTypes: string[]
   faucetFilters: readonly string[]
   brands: string[]
   tags: string[]
@@ -168,7 +172,7 @@ export default function SearchSidebar({
   const currentCategory = params.category || 'all'
   const currentSubCategory = params.subCategory || 'all'
   const currentBrand = params.brand || 'all'
-  const subCategories = currentCategory === faucetCategory
+  const subCategories = currentCategory === 'هود' ? hoodTypes : currentCategory === faucetCategory
     ? faucetFilters
     : Object.hasOwn(subCategoryFilters, currentCategory)
       ? subCategoryFilters[currentCategory]
@@ -310,7 +314,7 @@ export default function SearchSidebar({
               href={getFilterUrl({ subCategory, params })}
               active={currentSubCategory === subCategory}
             >
-              {subCategory}
+              {currentCategory === 'هود' ? hoodLabel(subCategory) : subCategory}
             </FilterLink>
           ))}
         </FilterSection>

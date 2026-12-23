@@ -1,5 +1,6 @@
 'use client'
 
+import { HoodMenu } from '@/components/shared/hood-menu'
 import { ChevronDown } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -37,7 +38,7 @@ const cards = [
   { group: flushTankCategory, title: flushTankCategory, image: 'viora-flush-tank.webp' },
 ] as const
 
-export function HomeCard() {
+export function HomeCard({ hoodTypes = [] }: { hoodTypes?: string[] } = {}) {
   const id = useId()
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [openSubcategory, setOpenSubcategory] = useState<string | null>(null)
@@ -102,11 +103,18 @@ export function HomeCard() {
                     const rowClass = 'flex min-h-9 items-center rounded-md px-2 py-1 text-xs font-semibold hover:bg-white sm:text-sm'
                     const label = <span className='line-clamp-2 min-w-0 whitespace-normal break-words'>{title}</span>
 
+                    if (title === 'هود') {
+                      const open = expanded && openSubcategory === title
+                      return (
+                        <li key={title}>
+                          <HoodMenu types={hoodTypes} open={open}
+                            toggle={() => setOpenSubcategory(open ? null : title)} />
+                        </li>
+                      )
+                    }
+
                     if (!children?.length) {
-                      // The existing hood filter works even when its landing page has no published products.
-                      const href = title === 'هود'
-                        ? `/search?category=${encodeURIComponent(title)}`
-                        : categoryLinks
+                      const href = categoryLinks
                           ? getCategoryHref(title)
                           : getSubCategoryHref(group, title)
 

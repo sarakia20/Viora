@@ -1,3 +1,5 @@
+import { getHoodTypes } from '@/lib/hood-types'
+import { getSubCategoryHref, hoodLabel } from '@/lib/store-category-menu'
 import type { Metadata } from 'next'
 import { BookOpen } from 'lucide-react'
 import Link from 'next/link'
@@ -124,6 +126,16 @@ export default async function CategoryPage(props: {
           </p>
         </div>
 
+        {category.slug === 'hoods' && (
+          <nav aria-label='نوع هود' className='flex flex-wrap gap-3'>
+            <strong>نوع هود</strong>
+            {(await getHoodTypes()).map(type => (
+              <Link key={type} className='underline' href={getSubCategoryHref('هود', type)}>
+                {hoodLabel(type)}
+              </Link>
+            ))}
+          </nav>
+        )}
         {data.products.length > 0 ? (
           <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
             {data.products.map((product: IProduct) => (

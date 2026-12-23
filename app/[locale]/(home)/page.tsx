@@ -1,3 +1,4 @@
+import { getHoodTypes } from '@/lib/hood-types'
 import { STORE_LABEL } from '@/lib/store-brand'
 import { HomeCard } from '@/components/shared/home/home-card'
 import { HomeCarousel } from '@/components/shared/home/home-carousel'
@@ -33,7 +34,7 @@ export default async function HomePage() {
       <HomeCarousel items={carousels} />
       <div className='space-y-3 bg-border px-3 pb-3 sm:px-4 sm:pb-4 md:space-y-4'>
         <div className={`px-1 sm:px-0 md:px-4 lg:px-6 ${carousels.length ? 'pt-8 sm:pt-9 lg:pt-10' : 'pt-3 sm:pt-4'}`}>
-          <HomeCard />
+          <HomeCard hoodTypes={await getHoodTypes()} />
         </div>
         <Card className='w-full overflow-hidden rounded-xl'>
           <CardContent className='items-center gap-3 p-3 sm:p-4'>

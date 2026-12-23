@@ -1,3 +1,4 @@
+import { getHoodTypes } from '@/lib/hood-types'
 import { CONTACT_PATH, STORE_LABEL, STORE_LOGO } from '@/lib/store-brand'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -9,7 +10,7 @@ import { getSetting } from '@/lib/actions/setting.actions'
 import { getTranslations } from 'next-intl/server'
 
 export default async function Header() {
-  const [{ site }, t] = await Promise.all([getSetting(), getTranslations()])
+  const [{ site }, t, hoodTypes] = await Promise.all([getSetting(), getTranslations(), getHoodTypes()])
   const navigation = [
     ...data.headerMenus.slice(1, 4).map((menu) => ({
       href: menu.href,
@@ -27,7 +28,7 @@ export default async function Header() {
         {/* Main header */}
         <div className='flex min-h-14 items-center justify-between gap-2 md:min-h-16'>
           <div className='flex min-w-0 items-center gap-1'>
-            <Sidebar mobileOnly mobileLinks={navigation} />
+            <Sidebar hoodTypes={hoodTypes} mobileOnly mobileLinks={navigation} />
 
           <Link
             href='/'
@@ -72,7 +73,7 @@ export default async function Header() {
 
         <div className='mx-auto flex h-11 max-w-[1440px] items-center gap-2 overflow-visible px-3 sm:px-4 lg:px-6'>
 
-          <Sidebar />
+          <Sidebar hoodTypes={hoodTypes} />
 
 
           <div className='flex flex-1 gap-1 overflow-x-auto whitespace-nowrap scrollbar-hide'>

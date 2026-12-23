@@ -14,6 +14,7 @@ const props = (slug, searchParams = {}) => ({
 function pageModule(totalProducts = 5, totalPages = 3) {
   const calls = []
   const pageExports = load(pageFile, {
+    '@/lib/hood-types': { getHoodTypes: async () => ['هود مخفی'] },
     react: { ...React, cache(fn) {
       const memo = new Map()
       return (...args) => {
@@ -402,7 +403,7 @@ test('desktop and mobile menus target verified landings while preserving ceramic
     ['فلاش تانک', ['فلاش تانک روکار', 'فلاش تانک توکار'].map(
       (name) => '/search?category=' + encodeURIComponent('فلاش تانک') + '&subCategory=' + encodeURIComponent(name)
     )],
-    ['تجهیزات آشپزخانه', ['/category/hoods', '/category/cooktops', '/category/sink']],
+    ['تجهیزات آشپزخانه', ['/category/cooktops', '/category/sink']],
     ['کاشی و سرامیک', ['/search?category=' + encodeURIComponent('سرامیک')]],
   ]) {
     const Sidebar = load('components/shared/header/sidebar.tsx', {
@@ -417,6 +418,37 @@ test('desktop and mobile menus target verified landings while preserving ceramic
     assert.equal(tree.some(node => node.props?.href?.includes(
       encodeURIComponent('صفحه کلید فلاش تانک توکار')
     )), false)
+  }
+})
+
+test('hood disclosure preserves published database values in links on both layouts', async () => {
+  const { getHoodTypes } = load('lib/hood-types.ts', {
+    '@/lib/db': { connectToDatabase: async () => {} },
+    '@/lib/db/models/product.model': { async distinct(field, filter) {
+      assert.equal(field, 'subCategory')
+      assert.deepEqual(filter, { category: 'هود', isPublished: true })
+      return ['هود جزیره‌ای', '', 'هود مورب', 'هود مخفی']
+    } },
+  })
+  const types = await getHoodTypes()
+  assert.deepEqual(types, ['هود مخفی', 'هود مورب', 'هود جزیره‌ای'])
+  const Sidebar = load('components/shared/header/sidebar.tsx', {
+    react: { ...React, useEffect() {}, useState(initial) {
+      return [typeof initial === 'boolean' ? true : 'تجهیزات آشپزخانه', () => {}]
+    } },
+  }).default
+  const menus = nodes(Sidebar({ hoodTypes: types })).filter(n => n.type?.name === 'HoodMenu')
+  assert.equal(menus.length, 2)
+  for (const menu of menus) {
+    assert.equal(nodes(menu.type(menu.props)).some(n => n.props.href), false)
+    const links = nodes(menu.type({ ...menu.props, open: true })).filter(n => n.props.href)
+    assert.deepEqual(links.map(n => n.props.children),
+      ['همه هودها', 'هود مخفی (توکار)', 'هود مورب (دیواری)', 'هود جزیره‌ای'])
+    links.forEach((link, index) => {
+      const params = new URL(link.props.href, 'https://example.org').searchParams
+      assert.equal(params.get('category'), 'هود')
+      assert.equal(params.get('subCategory'), types[index - 1] ?? null)
+    })
   }
 })
 
@@ -456,8 +488,11 @@ test('homepage category names navigate independently from exclusive disclosure b
     assert.ok(!nodes(control).some((node) => node.type === Link))
     assert.ok(!nodes(title).some((node) => node.type === 'button'))
   }
-  assert.ok(link(tree, '/search?category=' + encodeURIComponent('هود')))
-  assert.equal(button(tree, 'هود'), undefined)
+  const hood = tree => tree.find(node => node.type?.name === 'HoodMenu')
+  assert.equal(hood(tree).props.open, false)
+  hood(tree).props.toggle()
+  tree = render()
+  assert.equal(hood(tree).props.open, true)
   button(tree, 'سینک').props.onClick()
   tree = render()
   assert.equal(panel(tree, button(tree, 'سینک')).props.hidden, false)
