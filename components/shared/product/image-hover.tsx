@@ -47,7 +47,7 @@ const ImageHover = ({
 
   return (
     <div
-      className='relative h-52'
+      className='relative h-full'
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >

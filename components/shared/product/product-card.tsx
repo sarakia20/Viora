@@ -39,7 +39,7 @@ const ProductCard = ({
 
   const ProductImage = () => (
     <Link href={getProductPath(product.slug)}>
-      <div className='relative h-40 sm:h-52'>
+      <div className='relative h-40 overflow-hidden sm:h-52'>
         {product.images.length > 1 ? (
           <ImageHover
             src={product.images[0]}
@@ -49,7 +49,7 @@ const ProductCard = ({
             priority={priorityImage}
           />
         ) : (
-          <div className='relative h-40 sm:h-52'>
+          <div className='relative h-full'>
             <CatalogImage
               src={product.images[0]}
               alt={getProductImageAlt(product)}
@@ -71,18 +71,12 @@ const ProductCard = ({
   )
   const ProductDetails = () => (
     <div className='flex-1 space-y-1'>
-      
       <Link
-  href={getProductPath(product.slug)}
-  className=' overflow-hidden text-ellipsis text-sm leading-6'
-  style={{
-    display: '-webkit-box',
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: 'vertical',
-  }}
->
-  {product.name}
-</Link>
+        href={getProductPath(product.slug)}
+        className='block whitespace-normal break-words text-sm leading-6'
+      >
+        {product.name}
+      </Link>
 
 <div className='mt-0 flex justify-end'>
   <Rating rating={product.avgRating} />
