@@ -18,6 +18,8 @@ import {
   YAxis,
 } from 'recharts'
 
+const toman = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 })
+
 interface CustomTooltipProps extends TooltipProps<number, string> {
   active?: boolean
   payload?: { value: number }[]
@@ -67,7 +69,12 @@ export default function SalesAreaChart({ data }: { data: any[] }) {
       <AreaChart data={data}>
         <CartesianGrid horizontal={true} vertical={false} stroke='' />
         <XAxis dataKey='date' tick={<CustomXAxisTick />} interval={3} />
-        <YAxis fontSize={12} tickFormatter={(value: number) => `$${value}`} />
+        <YAxis
+          fontSize={12}
+          width={125}
+          tick={{ direction: 'ltr' }}
+          tickFormatter={(value: number) => `\u200f${toman.format(value)} تومان`}
+        />
         <Tooltip content={<CustomTooltip />} />
         <Area
           type='monotone'

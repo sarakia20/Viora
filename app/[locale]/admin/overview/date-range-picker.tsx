@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { CalendarIcon } from 'lucide-react'
+import { endOfDay } from 'date-fns'
 import { DateRange } from 'react-day-picker'
 
 import { cn, formatDateTime } from '@/lib/utils'
@@ -72,7 +73,16 @@ export function CalendarDateRangePicker({
 
           <div className='flex flex-wrap gap-2 p-4 pt-0'>
             <PopoverClose asChild>
-              <Button onClick={() => setDate(calendarDate)}>
+              <Button
+                onClick={() => {
+                  if (calendarDate?.from) {
+                    setDate({
+                      from: calendarDate.from,
+                      to: endOfDay(calendarDate.to ?? calendarDate.from),
+                    })
+                  }
+                }}
+              >
                 اعمال فیلتر
               </Button>
             </PopoverClose>

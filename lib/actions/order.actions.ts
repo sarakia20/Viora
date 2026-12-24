@@ -562,6 +562,13 @@ export const calcDeliveryDateAndPrice = async ({
 }
 
 // GET ORDERS BY USER
+function paidSalesMatch(date: DateRange) {
+  return {
+    isPaid: true,
+    paidAt: { $gte: date.from, $lte: date.to },
+  }
+}
+
 export async function getOrderSummary(date: DateRange) {
   await requireAdmin()
   await connectToDatabase()
@@ -572,12 +579,7 @@ export async function getOrderSummary(date: DateRange) {
       $lte: date.to,
     },
   })
-  const productsCount = await Product.countDocuments({
-    createdAt: {
-      $gte: date.from,
-      $lte: date.to,
-    },
-  })
+  const productsCount = await Product.countDocuments({})
   const usersCount = await User.countDocuments({
     createdAt: {
       $gte: date.from,
@@ -586,14 +588,7 @@ export async function getOrderSummary(date: DateRange) {
   })
 
   const totalSalesResult = await Order.aggregate([
-    {
-      $match: {
-        createdAt: {
-          $gte: date.from,
-          $lte: date.to,
-        },
-      },
-    },
+    { $match: paidSalesMatch(date) },
     {
       $group: {
         _id: null,
@@ -611,16 +606,10 @@ export async function getOrderSummary(date: DateRange) {
     1
   )
   const monthlySales = await Order.aggregate([
-    {
-      $match: {
-        createdAt: {
-          $gte: sixMonthEarlierDate,
-        },
-      },
-    },
+    { $match: paidSalesMatch({ from: sixMonthEarlierDate, to: today }) },
     {
       $group: {
-        _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
+        _id: { $dateToString: { format: '%Y-%m', date: '$paidAt', timezone: 'Asia/Tehran' } },
         totalSales: { $sum: '$totalPrice' },
       },
     },
@@ -660,20 +649,15 @@ export async function getOrderSummary(date: DateRange) {
 
 async function getSalesChartData(date: DateRange) {
   const result = await Order.aggregate([
-    {
-      $match: {
-        createdAt: {
-          $gte: date.from,
-          $lte: date.to,
-        },
-      },
-    },
+    { $match: paidSalesMatch(date) },
     {
       $group: {
         _id: {
-          year: { $year: '$createdAt' },
-          month: { $month: '$createdAt' },
-          day: { $dayOfMonth: '$createdAt' },
+          $dateToString: {
+            format: '%Y-%m-%d',
+            date: '$paidAt',
+            timezone: 'Asia/Tehran',
+          },
         },
         totalSales: { $sum: '$totalPrice' },
       },
@@ -681,15 +665,7 @@ async function getSalesChartData(date: DateRange) {
     {
       $project: {
         _id: 0,
-        date: {
-          $concat: [
-            { $toString: '$_id.year' },
-            '/',
-            { $toString: '$_id.month' },
-            '/',
-            { $toString: '$_id.day' },
-          ],
-        },
+        date: '$_id',
         totalSales: 1,
       },
     },
@@ -701,14 +677,7 @@ async function getSalesChartData(date: DateRange) {
 
 async function getTopSalesProducts(date: DateRange) {
   const result = await Order.aggregate([
-    {
-      $match: {
-        createdAt: {
-          $gte: date.from,
-          $lte: date.to,
-        },
-      },
-    },
+    { $match: paidSalesMatch(date) },
     // Step 1: Unwind orderItems array
     { $unwind: '$items' },
 
@@ -752,14 +721,7 @@ async function getTopSalesProducts(date: DateRange) {
 
 async function getTopSalesCategories(date: DateRange, limit = 5) {
   const result = await Order.aggregate([
-    {
-      $match: {
-        createdAt: {
-          $gte: date.from,
-          $lte: date.to,
-        },
-      },
-    },
+    { $match: paidSalesMatch(date) },
     // Step 1: Unwind orderItems array
     { $unwind: '$items' },
     // Step 2: Group by productId to calculate total sales per product
