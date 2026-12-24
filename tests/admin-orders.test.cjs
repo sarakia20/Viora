@@ -6,7 +6,9 @@ const load = require('./helpers/load-typescript.cjs')
 function setup() {
   const ids = Array.from({ length: 3 }, () => new Types.ObjectId())
   const users = ids.map(_id => ({ _id, name: 'Sample', role: 'User', password: 'synthetic-secret' }))
-  const orders = [0, 0, 2].map((index) => ({ user: ids[index] }))
+  const orders = [0, 0, 2].map((index, i) => ({
+    user: ids[index], isPaid: i !== 1, paidAt: i === 1 ? new Date() : null,
+  }))
   const queries = { aggregates: [], filters: [] }
   let isAdmin = true
 
@@ -21,7 +23,9 @@ function setup() {
     }
   }
 
-  const matching = (filter) => orders.filter(({ user }) => !filter.user || String(user) === filter.user)
+  const matching = (filter) => orders.filter(({ user, isPaid }) =>
+    (!filter.user || String(user) === filter.user) &&
+    (filter.isPaid === undefined || isPaid === filter.isPaid))
   const mocks = {
     '@/auth': {},
     '@/emails': {},
@@ -83,11 +87,23 @@ test('order listing and pagination use the same user filter and reject malformed
   const result = await getAllOrders({ page: 2, limit: 1, userId })
   assert.equal(result.totalPages, 2)
   assert.deepEqual(result.data.map(order => order.user), [userId])
-  assert.deepEqual(queries.filters, [{ user: userId }, { user: userId }])
+  assert.deepEqual(result.counts, { all: 2, paid: 1, unpaid: 1 })
+  assert.deepEqual(queries.filters, [{ user: userId }, { user: userId, isPaid: true }, { user: userId, isPaid: false }])
   for (const invalid of ['', 'bad', [userId, String(ids[1])], { $ne: null }]) {
-    assert.deepEqual(await getAllOrders({ page: 1, userId: invalid }), { data: [], totalPages: 0 })
+    assert.deepEqual(await getAllOrders({ page: 1, userId: invalid }), { data: [], totalPages: 0, counts: { all: 0, paid: 0, unpaid: 0 } })
   }
-  assert.equal(queries.filters.length, 2)
+  assert.equal(queries.filters.length, 3)
+})
+
+test('payment filters use isPaid before pagination and keep global counts', async () => {
+  const { getAllOrders } = setup()
+  for (const payment of ['paid', 'unpaid']) {
+    const paid = payment === 'paid'
+    const result = await getAllOrders({ payment, page: paid ? 2 : 1, limit: 1 })
+    assert.deepEqual(result.counts, { all: 3, paid: 2, unpaid: 1 })
+    assert.equal(result.totalPages, paid ? 2 : 1)
+    assert.deepEqual(result.data.map(order => order.isPaid), [paid])
+  }
 })
 
 test('admin authorization runs before either listing can query orders', async () => {

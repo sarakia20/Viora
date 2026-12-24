@@ -24,10 +24,12 @@ export const metadata: Metadata = {
 }
 
 export default async function OrdersPage(props: {
-  searchParams: Promise<{ page?: string; userId?: string | string[] }>
+  searchParams: Promise<{ page?: string; userId?: string | string[]; payment?: string | string[] }>
 }) {
   const searchParams = await props.searchParams
-  const { userId } = searchParams
+  const { userId, payment } = searchParams
+  const active = payment === 'paid' || payment === 'unpaid' ? payment : 'all'
+  const scope = userId === undefined ? {} : { userId: Array.isArray(userId) ? '' : userId }
   const requestedPage = Number(searchParams.page)
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
 
@@ -38,7 +40,8 @@ export default async function OrdersPage(props: {
 
   const orders = await getAllOrders({
     page,
-    userId: Array.isArray(userId) ? '' : userId,
+    ...scope,
+    payment: active,
   })
 
   return (
@@ -53,6 +56,28 @@ export default async function OrdersPage(props: {
       </div>
 
       <div className='overflow-hidden rounded-xl border border-slate-200 bg-white'>
+        <nav aria-label='وضعیت پرداخت' className='grid grid-cols-3 border-b border-slate-200 sm:flex sm:gap-3 sm:px-4'>
+          {([
+            ['all', 'همه سفارش‌ها', 'bg-slate-100 text-slate-700'],
+            ['paid', 'پرداخت شده', 'bg-emerald-50 text-emerald-800'],
+            ['unpaid', 'پرداخت نشده', 'bg-red-50 text-red-800'],
+          ] as const).map(([key, label, color]) => (
+            <Link
+              key={key}
+              href={{ pathname: '/admin/orders', query: key === 'all' ? scope : { ...scope, payment: key } }}
+              prefetch={false}
+              aria-current={active === key ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-1 border-b-2 py-3 text-xs font-medium hover:bg-slate-50 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm ${
+                active === key ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-600'
+              }`}
+            >
+              {label}
+              <span className={`min-w-6 rounded-full px-2 py-0.5 text-center text-xs ${color}`}>
+                {formatAdminDigits(String(orders.counts[key]))}
+              </span>
+            </Link>
+          ))}
+        </nav>
         {orders.data.length > 0 && (
           <p id='orders-scroll' className='border-b border-slate-100 px-4 py-2 text-xs text-slate-600 md:hidden'>
             برای دیدن همه ستون‌ها، جدول را افقی بکشید.
@@ -106,9 +131,14 @@ export default async function OrdersPage(props: {
                 </TableCell>
 
                 <TableCell>
-                  {order.isPaid && order.paidAt
-                    ? formatAdminDateTime(order.paidAt)
-                    : 'پرداخت نشده'}
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                    order.isPaid ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'
+                  }`}>
+                    {order.isPaid ? 'پرداخت شده' : 'پرداخت نشده'}
+                  </span>
+                  {order.isPaid && order.paidAt && (
+                    <div className='mt-1 text-xs text-slate-600'>{formatAdminDateTime(order.paidAt)}</div>
+                  )}
                 </TableCell>
 
                 <TableCell>

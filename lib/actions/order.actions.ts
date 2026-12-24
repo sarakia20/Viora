@@ -410,14 +410,16 @@ export async function getAllOrders({
   limit,
   page,
   userId,
+  payment,
 }: {
   limit?: number
   page: number
   userId?: string
+  payment?: 'all' | 'paid' | 'unpaid'
 }) {
   await requireAdmin()
   if (userId !== undefined && (typeof userId !== 'string' || !/^[a-f\d]{24}$/i.test(userId))) {
-    return { data: [], totalPages: 0 }
+    return { data: [], totalPages: 0, counts: { all: 0, paid: 0, unpaid: 0 } }
   }
   const {
     common: { pageSize },
@@ -425,16 +427,24 @@ export async function getAllOrders({
   limit = limit || pageSize
   await connectToDatabase()
   const skipAmount = (Number(page) - 1) * limit
-  const filter = userId === undefined ? {} : { user: userId }
-  const orders = await Order.find(filter)
+  const scope = userId === undefined ? {} : { user: userId }
+  const status = payment === 'paid' || payment === 'unpaid' ? payment : 'all'
+  const filter = status === 'all' ? scope : { ...scope, isPaid: status === 'paid' }
+  const query = Order.find(filter)
     .populate('user', 'name')
     .sort({ createdAt: 'desc' })
     .skip(skipAmount)
     .limit(limit)
-  const ordersCount = await Order.countDocuments(filter)
+  const [orders, paid, unpaid] = await Promise.all([
+    query,
+    Order.countDocuments({ ...scope, isPaid: true }),
+    Order.countDocuments({ ...scope, isPaid: false }),
+  ])
+  const counts = { all: paid + unpaid, paid, unpaid }
   return {
     data: JSON.parse(JSON.stringify(orders)) as IOrderList[],
-    totalPages: Math.ceil(ordersCount / limit),
+    counts,
+    totalPages: Math.ceil(counts[status] / limit),
   }
 }
 export async function getMyOrders({
