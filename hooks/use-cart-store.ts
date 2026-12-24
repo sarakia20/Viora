@@ -44,6 +44,7 @@ const useCartStore = create(
           (x) =>
             x.product === item.product &&
             x.color === item.color &&
+            x.basinSide === item.basinSide &&
             x.size === item.size
         )
 
@@ -61,6 +62,7 @@ const useCartStore = create(
           ? items.map((x) =>
               x.product === item.product &&
               x.color === item.color &&
+              x.basinSide === item.basinSide &&
               x.size === item.size
                 ? { ...item, clientId: existItem.clientId, quantity: existItem.quantity + quantity }
                 : x
@@ -82,6 +84,7 @@ const useCartStore = create(
           (x) =>
             x.product === item.product &&
             x.color === item.color &&
+            x.basinSide === item.basinSide &&
             x.size === item.size
         )
         if (!foundItem) {
@@ -95,12 +98,14 @@ const useCartStore = create(
           (x) =>
             x.product === item.product &&
             x.color === item.color &&
+            x.basinSide === item.basinSide &&
             x.size === item.size
         )
         if (!exist) return
         const updatedCartItems = items.map((x) =>
           x.product === item.product &&
           x.color === item.color &&
+          x.basinSide === item.basinSide &&
           x.size === item.size
             ? { ...exist, quantity: quantity }
             : x
@@ -123,6 +128,7 @@ const useCartStore = create(
           (x) =>
             x.product !== item.product ||
             x.color !== item.color ||
+            x.basinSide !== item.basinSide ||
             x.size !== item.size
         )
         set({

@@ -1,4 +1,6 @@
 'use server'
+import { basinStock, sides, splitStock } from '../basin'
+import { withBasinPayment } from '../basin-payment'
 
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
 import { formatError, round2 } from '../utils'
@@ -123,12 +125,30 @@ const createOrderFromCart = async (
     const price = (variant ?? product).price
     if (!hasProductPrice(price))
       throw new CheckoutInputError(`قیمت «${product.name}» نیاز به استعلام دارد. لطفاً با فروشگاه تماس بگیرید.`)
-    const countInStock = getProductStock(product, variant)
+    const stock = getProductStock(product, variant)
+    const basin = basinStock(product, stock)
+    const side = item.basinSide
+    if (basin ? (!side || !sides.includes(side) || basin[side] == null) : side !== undefined)
+      throw new CheckoutInputError('جهت لگن معتبر نیست. سینک را با جهت دلخواه دوباره به سبد اضافه کنید.')
+    const countInStock = basin && side ? Math.min(stock, basin[side] ?? 0) : stock
     const productId = product._id.toString()
-    const quantityAgainstStock = (variant?.usesProductStock ? sharedStockQuantities.get(productId) ?? 0 : 0) + item.quantity
+    if (basin && side) {
+      const key = splitStock(product) ? productId + ':' + side
+        : variant && !variant.usesProductStock ? JSON.stringify([productId, variant.color]) : productId
+      const requested = (sharedStockQuantities.get(key) ?? 0) + item.quantity
+      if (requested > (basin[side] ?? 0)) throw new CheckoutInputError('موجودی جهت انتخابی لگن کافی نیست.')
+      sharedStockQuantities.set(key, requested)
+      if (splitStock(product) && variant && !variant.usesProductStock) {
+        const variantKey = JSON.stringify([productId, variant.color])
+        const total = (sharedStockQuantities.get(variantKey) ?? 0) + item.quantity
+        if (total > stock) throw new CheckoutInputError('موجودی مدل انتخابی کافی نیست.')
+        sharedStockQuantities.set(variantKey, total)
+      }
+    }
+    const quantityAgainstStock = (!basin && variant?.usesProductStock ? sharedStockQuantities.get(productId) ?? 0 : 0) + item.quantity
     if (!Number.isFinite(countInStock) || !Number.isInteger(item.quantity) || item.quantity < 1 || countInStock < quantityAgainstStock)
       throw new CheckoutInputError('موجودی یکی از کالاها برای تعداد انتخاب‌شده کافی نیست. تعداد کالاها را بررسی کنید.')
-    if (variant?.usesProductStock) sharedStockQuantities.set(productId, quantityAgainstStock)
+    if (!basin && variant?.usesProductStock) sharedStockQuantities.set(productId, quantityAgainstStock)
     return {
       product: productId,
       clientId: item.clientId,
@@ -140,6 +160,7 @@ const createOrderFromCart = async (
       countInStock,
       quantity: item.quantity,
       ...(item.size ? { size: item.size } : {}),
+      ...(side ? { basinSide: side } : {}),
       ...(item.color ? { color: item.color } : {}),
     }
   }))
@@ -321,11 +342,24 @@ export async function updateOrderToPaid(orderId: string) {
     if (!order) throw new Error('Order not found')
     if (order.isPaid) throw new Error('Order is already paid')
     if (isZarinPalPaymentMethod(order.paymentMethod)) throw new Error('پرداخت زرین‌پال فقط با تأیید درگاه ثبت می‌شود')
-    order.isPaid = true
-    order.paidAt = new Date()
-    await order.save()
-    if (!process.env.MONGODB_URI?.startsWith('mongodb://localhost'))
-      await updateProductStock(order._id.toString())
+    if (order.items.some(item => item.basinSide)) {
+      await withBasinPayment(order.items, async session => {
+        const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false },
+          { isPaid: true, paidAt: new Date() }, { session, new: true })
+        if (!paid) throw new Error('Already paid')
+        for (const item of order.items.filter(item => !item.basinSide))
+          await Product.updateOne({ _id: item.product }, { $inc: { countInStock: -item.quantity } }, { session })
+        return paid
+      })
+      order.isPaid = true
+      order.paidAt = new Date()
+    } else {
+      order.isPaid = true
+      order.paidAt = new Date()
+      await order.save()
+      if (!process.env.MONGODB_URI?.startsWith('mongodb://localhost'))
+        await updateProductStock(order._id.toString())
+    }
     if (order.user.email) await sendPurchaseReceipt({ order })
     revalidatePath(`/account/orders/${orderId}`)
     return { success: true, message: 'Order paid successfully' }
@@ -549,7 +583,13 @@ export async function approvePayPalOrder(
       pricePaid:
         captureData.purchase_units[0]?.payments?.captures[0]?.amount?.value,
     }
-    await order.save()
+    await withBasinPayment(order.items, async session => {
+      if (!session) return order.save()
+      const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false },
+        { isPaid: true, paidAt: order.paidAt, paymentResult: order.paymentResult }, { session, new: true })
+      if (!paid) throw new Error('Already paid')
+      return paid
+    })
     await sendPurchaseReceipt({ order })
     revalidatePath(`/account/orders/${orderId}`)
     return {

@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { sides, sideLabel, exemptSink, splitStock, totalStock } from '@/lib/basin'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -65,9 +66,13 @@ const ProductForm = ({
         ? zodResolver(ProductUpdateSchema)
         : zodResolver(ProductInputSchema),
     defaultValues:
-      product && type === 'Update' ? product : productDefaultValues,
+      product && type === 'Update'
+        ? { ...product, ...(product.category === 'سینک' ? { singleBowlNoDrainer: exemptSink(product) } : {}) }
+        : productDefaultValues,
   })
 
+  const values = form.watch()
+  const directional = splitStock(values)
   const { toast } = useToast()
   async function onSubmit(values: IProductInput) {
     if (type === 'Create') {
@@ -269,6 +274,8 @@ const ProductForm = ({
                     type='number'
                     placeholder='تعداد موجودی'
                     {...field}
+                    readOnly={!!directional}
+                    value={directional ? totalStock(values) : field.value}
                   />
                 </FormControl>
                 <FormMessage />
@@ -276,6 +283,46 @@ const ProductForm = ({
             )}
           />
         </div>
+        {values.category === 'سینک' && (
+          <fieldset className="space-y-3 rounded-xl border p-4">
+            <legend>جهت لگن</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={exemptSink(values)} onChange={event => {
+                form.setValue('singleBowlNoDrainer', event.target.checked, { shouldDirty: true })
+                if (event.target.checked && directional) {
+                  form.setValue('countInStock', totalStock(values))
+                  form.setValue('rightStock', null)
+                  form.setValue('leftStock', null)
+                }
+              }} />
+              تک‌لگن بدون سینی است (انتخاب جهت غیرفعال شود)
+            </label>
+            {!exemptSink(values) && <>
+              <p className="text-sm text-slate-600">انتخاب جهت حتی برای سینک دولگنه متقارن الزامی است. تا تعیین موجودی مستقل، موجودی قبلی بین هر دو جهت مشترک است.</p>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={directional} onChange={event => {
+                  if (!event.target.checked) form.setValue('countInStock', totalStock(values))
+                  for (const key of ['rightStock', 'leftStock'] as const)
+                    form.setValue(key, event.target.checked ? 0 : null, { shouldDirty: true })
+                }} />
+                موجودی مستقل برای هر جهت
+              </label>
+              {directional && sides.map(side => (
+                <FormField key={side} control={form.control} name={side === 'right' ? 'rightStock' : 'leftStock'} render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>موجودی {sideLabel[side]}</FormLabel>
+                    <FormControl>
+                      <Input type="number" min="0" step="1" required value={Number.isNaN(field.value) ? '' : field.value ?? 0}
+                        onChange={event => field.onChange(event.target.valueAsNumber)} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              ))}
+            </>}
+
+          </fieldset>
+        )}
         <div className='flex flex-col gap-5 md:flex-row'>
   <FormField
     control={form.control}

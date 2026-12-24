@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import Link from 'next/link'
 import ProductInformation from '@/components/shared/product/product-information'
+import { basinStock } from '@/lib/basin'
 import AddToCart from '@/components/shared/product/add-to-cart'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -233,9 +234,10 @@ export default async function ProductDetails(props: ProductPageProps) {
                   </div>
                 )}
 
-{product.countInStock > 0 && hasProductPrice(product.price) && (
+{((product.countInStock > 0 && hasProductPrice(product.price)) || basinStock(product)) && (
   <div className='flex justify-center items-center'>
     <AddToCart
+      basin={basinStock(product)}
       item={{
         clientId: generateId(),
         product: product._id.toString(),

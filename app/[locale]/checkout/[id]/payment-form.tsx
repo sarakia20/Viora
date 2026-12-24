@@ -205,8 +205,8 @@ export default function OrderDetailsForm({
               </p>}
               <ul>
                 {items.map((item) => (
-                  <li key={item.slug}>
-                    {item.name} × {item.quantity} = {item.price.toLocaleString('fa-IR')} تومان
+                  <li key={item.clientId}>
+                    {item.name}{item.basinSide && (item.basinSide === 'right' ? '، لگن راست' : '، لگن چپ')} × {item.quantity} = {item.price.toLocaleString('fa-IR')} تومان
                   </li>
                 ))}
               </ul>

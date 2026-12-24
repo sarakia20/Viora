@@ -80,9 +80,9 @@ test('existing authority is reused and malformed provider authority is rejected'
   }
 })
 
-function callback({ status = 'OK', code = 100, ref = 123456, matched = true, paid = false, won = true } = {}) {
+function callback({ status = 'OK', code = 100, ref = 123456, matched = true, paid = false, won = true, items = [] } = {}) {
   let verified = 0, marked = 0, receipts = 0
-  const order = { _id: orderId, paymentMethod: 'ZarinPal', paymentAuthority: matched ? authority : 'other', isPaid: paid, totalPrice: 1234, user: { email: 'test@example.invalid' } }
+  const order = { items, _id: orderId, paymentMethod: 'ZarinPal', paymentAuthority: matched ? authority : 'other', isPaid: paid, totalPrice: 1234, user: { email: 'test@example.invalid' } }
   const model = {
     findById() { return { populate: async () => order, select: async () => ({ isPaid: true }) } },
     async findOneAndUpdate(filter, update) {
@@ -94,10 +94,15 @@ function callback({ status = 'OK', code = 100, ref = 123456, matched = true, pai
       return { user: order.user, populate: async () => {} }
     },
   }
+  const sink = { category: 'سینک', rightStock: 2, leftStock: 3, save: async () => {} }
   const route = load('app/api/payments/zarinpal/callback/route.ts', {
     'next/server': { NextResponse: { redirect: (url) => ({ url: String(url) }) } },
     '@/lib/db': { connectToDatabase: async () => {} },
     '@/lib/db/models/order.model': model,
+    '@/lib/basin-payment': require('./helpers/load-typescript.cjs')('lib/basin-payment.ts', {
+      mongoose: { connection: { transaction: fn => fn({}) } },
+      './db/models/product.model': { findById: () => ({ session: async () => sink }) },
+    }),
     '@/emails': { sendPurchaseReceipt: async () => { receipts++ } },
     '@/lib/site-url': { SITE_URL: 'https://viora-store.ir' },
   }, async (url, options) => {
@@ -107,6 +112,7 @@ function callback({ status = 'OK', code = 100, ref = 123456, matched = true, pai
   })
   return {
     run: () => route.GET({ nextUrl: new URL(`https://viora-store.ir/api/payments/zarinpal/callback?orderId=${orderId}&Authority=${authority}&Status=${status}`) }),
+    sink,
     counts: () => ({ verified, marked, receipts }),
   }
 }
@@ -138,5 +144,14 @@ test('repeated callback and losing concurrent callback do not send duplicate rec
     assert.match((await flow.run()).url, /result=success/)
     assert.equal(flow.counts().marked, 0)
     assert.equal(flow.counts().receipts, 0)
+  }
+})
+
+test('only the winning verified callback deducts the ordered basin side', async () => {
+  for (const won of [true, false]) {
+    const payment = callback({ won, items: [{ basinSide: 'left', quantity: 2 }] })
+    assert.match((await payment.run()).url, /result=success/)
+    assert.equal(payment.sink.leftStock, won ? 1 : 3)
+    assert.equal(payment.sink.rightStock, 2)
   }
 })

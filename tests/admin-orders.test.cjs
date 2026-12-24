@@ -146,3 +146,25 @@ test('admin shipping uses order values and confirms successful copies', async ()
   assert.equal(empty.filter(node => node.props.children === 'ثبت نشده').length, 7)
   assert.ok(empty.every(node => node.type !== 'button'))
 })
+
+test('admin order details show both saved basin directions and leave old lines unlabeled', () => {
+  const Details = load('components/shared/order/order-details-form.tsx', {
+    '@/lib/actions/order.actions': {}, '../action-button': 'button',
+    '../product/product-price': 'span', 'next/image': 'img', 'next/link': 'a',
+    '@/lib/utils': { cn: () => '', formatDateTime: () => ({}) },
+    '@/components/ui/button': { buttonVariants: () => '' },
+  }).default
+  const items = ['right', 'left', undefined].map((basinSide, index) => ({
+    name: 'سینک', slug: 'sink', clientId: String(index), image: '/sink.webp', quantity: 1, price: 100, basinSide,
+  }))
+  const tree = Details({ order: { items, shippingAddress: {} }, isAdmin: true, shippingDetails: 'address' })
+  function labels(node) {
+    if (Array.isArray(node)) return node.flatMap(labels)
+    if (!node?.props) return []
+    const children = node.props.children
+    if (node.type === 'span' && Array.isArray(children) && children[0] === 'جهت لگن: ')
+      return [children.join('')]
+    return labels(children)
+  }
+  assert.deepEqual(labels(tree), ['جهت لگن: لگن راست', 'جهت لگن: لگن چپ'])
+})

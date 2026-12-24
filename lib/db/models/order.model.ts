@@ -36,6 +36,7 @@ const orderSchema = new Schema<IOrder>(
         quantity: { type: Number, required: true },
         size: { type: String },
         color: { type: String },
+        basinSide: { type: String, enum: ['right', 'left'] },
       },
     ],
     shippingAddress: {

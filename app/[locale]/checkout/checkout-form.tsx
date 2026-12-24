@@ -557,6 +557,7 @@ const CheckoutForm = () => {
         <div className='min-w-0 flex-1'>
           <p className='font-semibold'>
             {item.name}
+            {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>}
             {item.color && `، ${item.color}`}
             {item.size && `، ${item.size}`}
           </p>

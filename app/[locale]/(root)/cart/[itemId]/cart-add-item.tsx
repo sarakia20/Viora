@@ -68,6 +68,7 @@ export default function CartAddItem({ itemId }: { itemId: string }) {
                   <Link href={`/product/${item.slug}`}>
                     <h2 className='text-lg font-bold leading-8 hover:underline'>
                       {item.name}
+                      {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>}
                     </h2>
                   </Link>
 

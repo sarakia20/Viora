@@ -1,3 +1,4 @@
+import { withBasinPayment } from '@/lib/basin-payment'
 import { NextRequest, NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/db'
 import Order from '@/lib/db/models/order.model'
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(resultUrl(orderId, 'failed', callbackOrigin))
     }
 
-    const paidOrder = await Order.findOneAndUpdate(
+    const paidOrder = await withBasinPayment(order.items, async session => Order.findOneAndUpdate(
       { _id: order._id, isPaid: false, paymentMethod: order.paymentMethod, paymentAuthority: authority, totalPrice: order.totalPrice },
       { $set: {
         isPaid: true,
@@ -119,8 +120,8 @@ export async function GET(request: NextRequest) {
         paymentRefId: String(refId),
         paymentResult: { id: String(refId), status: 'COMPLETED', email_address: order.user?.email || '', pricePaid: String(amount) },
       } },
-      { new: true }
-    )
+      { new: true, ...(session ? { session } : {}) }
+    ))
     stage = 'save_verified_payment'
     if (!paidOrder) {
       const latest = await Order.findById(orderId).select('isPaid paymentRefId')

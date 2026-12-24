@@ -56,6 +56,9 @@ const productSchema = new Schema<IProduct>(
       required: true,
     },
 
+    singleBowlNoDrainer: Boolean,
+    rightStock: { type: Number, min: 0 },
+    leftStock: { type: Number, min: 0 },
     countInStock: {
       type: Number,
       required: true,

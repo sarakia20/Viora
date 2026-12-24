@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import BasinPicker, { BasinOptions } from './basin-picker'
+import type { BasinSide } from '@/lib/basin'
 import { Button } from '@/components/ui/button'
 import useCartStore from '@/hooks/use-cart-store'
 import { useToast } from '@/hooks/use-toast'
@@ -13,11 +15,32 @@ import { hasProductPrice } from '@/lib/product-display'
 
 export default function AddToCart({
   item,
+  basin,
   minimal = false,
 }: {
   item: OrderItem
+  basin?: BasinOptions
   minimal?: boolean
 }) {
+  const [side, setSide] = useState<BasinSide>()
+  if (!basin) return <CartControls item={item} minimal={minimal} />
+  const unavailable = !hasProductPrice(item.price) || item.countInStock < 1
+  const available = !unavailable && side && basin[side]
+  return (
+    <div className="w-full space-y-3">
+      <BasinPicker stock={unavailable ? { right: 0, left: 0 } : basin} selected={side} onSelect={setSide} />
+      {unavailable ? null : available ? (
+        <CartControls key={side} minimal={minimal} item={{
+          ...item, basinSide: side, countInStock: Math.min(item.countInStock, available),
+        }} />
+      ) : (
+        <Button className="w-full rounded-xl" disabled>ابتدا جهت لگن را انتخاب کنید</Button>
+      )}
+    </div>
+  )
+}
+
+function CartControls({ item, minimal }: { item: OrderItem; minimal: boolean }) {
   const router = useRouter()
   const { toast } = useToast()
   const { addItem } = useCartStore()

@@ -12,6 +12,7 @@ import { getProductStock, hasProductPrice } from '@/lib/product-display'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '@/lib/store-images'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { basinStock } from '@/lib/basin'
 import AddToCart from './add-to-cart'
 import ProductGallery from './product-gallery'
 import ProductPrice from './product-price'
@@ -196,9 +197,10 @@ export default function ProductVariantDetails({
               {isInStock ? 'موجود' : 'ناموجود'}
             </div>
 
-            {isInStock && hasProductPrice(selectedVariant.price) && (
+            {((isInStock && hasProductPrice(selectedVariant.price)) || basinStock(product)) && (
               <div className='flex justify-center items-center'>
                 <AddToCart
+                  basin={basinStock(product, stock)}
                   key={`${selectedVariantIndex}-${selectedSize}`}
                   item={{
                     clientId: generateId(),

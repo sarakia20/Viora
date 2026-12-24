@@ -1,3 +1,4 @@
+import { splitStock, totalStock } from './basin'
 import type { IProduct } from '@/lib/db/models/product.model'
 import { getProductImageSource } from './store-images'
 
@@ -78,11 +79,14 @@ export function normalizeProduct<T extends object>(product: T) {
     }),
     price: hasUnusableVariants ? 0 : price(raw.price),
     listPrice: price(raw.listPrice),
-    countInStock: stockOf(raw),
+    countInStock: totalStock({ ...product, countInStock: stockOf(raw) }),
     variants,
   }
 }
 
-export function getProductStock(product: Pick<IProduct, 'countInStock'>, variant?: NonNullable<IProduct['variants']>[number]) {
-  return variant && !variant.usesProductStock ? variant.countInStock ?? 0 : product.countInStock
+export function getProductStock(product: Pick<IProduct, 'countInStock'> & Pick<Partial<IProduct>, 'category' | 'leftStock' | 'rightStock'>, variant?: NonNullable<IProduct['variants']>[number]) {
+  const stock = totalStock(product)
+  if (!variant || variant.usesProductStock) return stock
+  const model = variant.countInStock ?? 0
+  return splitStock(product) ? Math.min(stock, model) : model
 }

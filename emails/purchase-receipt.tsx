@@ -105,7 +105,7 @@ export default async function PurchaseReceiptEmail({
             </Section>
             <Section className='border border-solid border-gray-500 rounded-lg p-4 md:p-6 my-4'>
               {order.items.map((item) => (
-                <Row key={item.product} className='mt-8'>
+                <Row key={item.clientId} className='mt-8'>
                   <Column className='w-20'>
                     <Link href={`${site.url}/product/${item.slug}`}>
                       <Img
@@ -123,7 +123,8 @@ export default async function PurchaseReceiptEmail({
                   <Column className='align-top'>
                     <Link href={`${site.url}/product/${item.slug}`}>
                       <Text className='mx-2 my-0'>
-                        {item.name} x {item.quantity}
+                        {item.name}
+                        {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>} x {item.quantity}
                       </Text>
                     </Link>
                   </Column>

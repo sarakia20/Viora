@@ -85,6 +85,7 @@ export default function CartPage() {
                           className='text-lg hover:no-underline  '
                         >
                           {item.name}
+                          {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>}
                         </Link>
                         <div>
                           <p className='text-sm'>

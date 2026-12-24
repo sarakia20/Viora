@@ -30,6 +30,9 @@ export const ReviewInputSchema = z.object({
 })
 
 export const ProductInputSchema = z.object({
+  singleBowlNoDrainer: z.boolean().optional(),
+  rightStock: z.number().int().nonnegative().safe().nullish(),
+  leftStock: z.number().int().nonnegative().safe().nullish(),
   name: z.string().min(3, 'نام باید حداقل 3 کاراکتر باشد'),
   slug: z.string().min(3, 'اسلاگ باید حداقل 3 کاراکتر باشد'),
   category: z.string().min(1, 'دسته‌بندی الزامی است'),
@@ -105,6 +108,7 @@ export const OrderItemSchema = z.object({
   price: Price('قیمت معتبر نیست'),
   size: z.string().optional(),
   color: z.string().optional(),
+  basinSide: z.enum(['right', 'left']).optional(),
 })
 export const MobilePhoneSchema = z
   .string({ required_error: MOBILE_PHONE_ERROR, invalid_type_error: MOBILE_PHONE_ERROR })

@@ -8,6 +8,7 @@ import Rating from './rating'
 import { generateId, round2 } from '@/lib/utils'
 import ProductPrice from './product-price'
 import ImageHover from './image-hover'
+import { basinStock } from '@/lib/basin'
 import AddToCart from './add-to-cart'
 import { getProductPath } from '@/lib/product-seo'
 import { getProductImageAlt, getProductVariant } from '@/lib/product-variant'
@@ -32,7 +33,7 @@ const ProductCard = ({
   const variant = getProductVariant(product)
   const offer = variant ?? product
   const stock = getProductStock(product, variant)
-  const canPurchase = stock > 0 && hasProductPrice(offer.price)
+  const canPurchase = !basinStock(product) && stock > 0 && hasProductPrice(offer.price)
   const imageSizes = hideDetails
     ? '(max-width: 639px) 50vw, (max-width: 767px) 33vw, (max-width: 1023px) 25vw, 17vw'
     : '(max-width: 639px) 82vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw'

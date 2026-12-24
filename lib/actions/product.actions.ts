@@ -1,4 +1,5 @@
 'use server'
+import { totalStock } from '../basin'
 
 import data from '@/lib/data'
 import { connectToDatabase } from '@/lib/db'
@@ -142,6 +143,7 @@ export async function createProduct(dataInput: IProductInput) {
 
   try {
     const { sortOrder, ...product } = ProductInputSchema.parse(dataInput)
+    product.countInStock = totalStock(product)
     await connectToDatabase()
     await Product.create({
       ...product,
@@ -168,6 +170,7 @@ export async function updateProduct(dataInput: z.infer<typeof ProductUpdateSchem
 
   try {
     const { _id, sortOrder, ...product } = ProductUpdateSchema.parse(dataInput)
+    product.countInStock = totalStock(product)
     await connectToDatabase()
     await Product.findByIdAndUpdate(_id, {
       $set: { ...product, ...(typeof sortOrder === 'number' ? { sortOrder, catalogPriority: -sortOrder } : {}) },
@@ -400,6 +403,7 @@ export async function getProductsForCard({
 
 // Listing cards need commercial display fields, not full descriptions or review breakdowns.
 const cardFields = {
+  singleBowlNoDrainer: 1, rightStock: 1, leftStock: 1,
   name: 1, slug: 1, brand: 1, category: 1, images: 1, tags: 1, colors: 1, sizes: 1,
   price: 1, listPrice: 1, countInStock: 1, stock: 1, avgRating: 1, variants: 1,
 } as const
