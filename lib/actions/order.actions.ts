@@ -1,6 +1,7 @@
 'use server'
 import { basinStock, sides, splitStock } from '../basin'
-import { withBasinPayment } from '../basin-payment'
+import { reserve, release, settle, paidFields } from '../inventory'
+import { verifyPayment } from '../verify-payment'
 
 import { Cart, IOrderList, OrderItem, ShippingAddress } from '@/types'
 import { formatError, round2 } from '../utils'
@@ -15,7 +16,7 @@ import { paypal } from '../paypal'
 import { DateRange } from 'react-day-picker'
 import Product from '../db/models/product.model'
 import User from '../db/models/user.model'
-import mongoose from 'mongoose'
+
 import { getSetting } from './setting.actions'
 import { requireAdmin, requireUser } from '../auth-guard'
 import { SITE_URL } from '../site-url'
@@ -197,6 +198,7 @@ export async function startZarinPalPayment(orderId: string) {
 
 export async function createZarinPalPayment(orderId: string) {
   let requestId: string | undefined
+  let token: string | undefined
   let stage = 'authenticate'
   let providerHttpStatus: number | undefined
   let providerCode: unknown
@@ -214,6 +216,12 @@ export async function createZarinPalPayment(orderId: string) {
     if (!isZarinPalPaymentMethod(order.paymentMethod)) throw new Error('روش پرداخت این سفارش زرین‌پال نیست')
     if (order.paymentAuthority) {
       if (!/^A[a-z\d]{35}$/i.test(order.paymentAuthority)) throw new Error('Invalid saved authority')
+      const existingToken = await reserve(orderId)
+      const active = await Order.updateOne({ _id: orderId, isPaid: false, inventoryToken: existingToken,
+        inventoryState: 'held', paymentAuthority: order.paymentAuthority, verificationDue: null },
+      { $set: { gatewayCheckAt: new Date(Date.now() + 30 * 60_000) } },
+      { writeConcern: { w: 1, j: true } })
+      if (!active.matchedCount) throw new Error('Payment already in progress')
       return { success: true, redirectUrl: `https://www.zarinpal.com/pg/StartPay/${encodeURIComponent(order.paymentAuthority)}` }
     }
     stage = 'validate_configuration'
@@ -243,11 +251,11 @@ export async function createZarinPalPayment(orderId: string) {
       { new: true }
     )
     if (!lockedOrder) {
-      const current = await Order.findById(order._id)
-      if (!current?.isPaid && current?.paymentAuthority && /^A[a-z\d]{35}$/i.test(current.paymentAuthority)) return { success: true, redirectUrl: `https://www.zarinpal.com/pg/StartPay/${encodeURIComponent(current.paymentAuthority)}` }
       throw new Error('درخواست پرداخت در حال پردازش است؛ چند لحظه دیگر دوباره تلاش کنید')
     }
 
+    stage = 'reserve_inventory'
+    token = await reserve(orderId)
     stage = 'create_payment_request'
     const callbackBase = new URL(process.env.ZARINPAL_CALLBACK_BASE_URL || SITE_URL)
     const callbackBaseProtocolAllowed =
@@ -303,15 +311,14 @@ export async function createZarinPalPayment(orderId: string) {
     }
     stage = 'save_payment_authority'
     const updated = await Order.findOneAndUpdate(
-      { _id: order._id, isPaid: false, paymentMethod: order.paymentMethod, totalPrice: order.totalPrice, paymentRequestId: requestId },
-      { $set: { paymentAuthority: authority, paymentResult: { id: authority, status: 'PENDING', email_address: '' } }, $unset: { paymentRequestId: 1, paymentRequestAt: 1 } },
-      { new: true }
+      { _id: order._id, isPaid: false, paymentMethod: order.paymentMethod, totalPrice: order.totalPrice, paymentRequestId: requestId, inventoryState: 'held', inventoryToken: token, inventoryExpires: { $gt: new Date() } },
+      { $set: { gatewayCheckAt: new Date(Date.now() + 30 * 60_000), paymentAuthority: authority, paymentResult: { id: authority, status: 'PENDING', email_address: '' } }, $unset: { paymentRequestId: 1, paymentRequestAt: 1 } },
+      { new: true, writeConcern: { w: 1, j: true } }
     )
     if (!updated) {
-      const current = await Order.findById(order._id)
-      if (!current?.isPaid && current?.paymentAuthority && /^A[a-z\d]{35}$/i.test(current.paymentAuthority)) return { success: true, redirectUrl: `https://www.zarinpal.com/pg/StartPay/${encodeURIComponent(current.paymentAuthority)}` }
       throw new Error('درخواست پرداخت سفارش هم‌زمان تغییر کرد؛ دوباره تلاش کنید')
     }
+    token = undefined
     stage = 'redirect_ready'
     return { success: true, redirectUrl: `https://www.zarinpal.com/pg/StartPay/${encodeURIComponent(authority)}` }
   } catch (error) {
@@ -322,6 +329,7 @@ export async function createZarinPalPayment(orderId: string) {
       providerCode,
       providerErrorCodes,
     })
+    if (token && stage !== 'save_payment_authority') await release(orderId, token).catch(() => undefined)
     if (requestId) {
       await Order.updateOne(
         { _id: orderId, paymentRequestId: requestId },
@@ -341,25 +349,17 @@ export async function updateOrderToPaid(orderId: string) {
     }>('user', 'name email')
     if (!order) throw new Error('Order not found')
     if (order.isPaid) throw new Error('Order is already paid')
-    if (isZarinPalPaymentMethod(order.paymentMethod)) throw new Error('پرداخت زرین‌پال فقط با تأیید درگاه ثبت می‌شود')
-    if (order.items.some(item => item.basinSide)) {
-      await withBasinPayment(order.items, async session => {
-        const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false },
-          { isPaid: true, paidAt: new Date() }, { session, new: true })
-        if (!paid) throw new Error('Already paid')
-        for (const item of order.items.filter(item => !item.basinSide))
-          await Product.updateOne({ _id: item.product }, { $inc: { countInStock: -item.quantity } }, { session })
-        return paid
-      })
-      order.isPaid = true
-      order.paidAt = new Date()
-    } else {
-      order.isPaid = true
-      order.paidAt = new Date()
-      await order.save()
-      if (!process.env.MONGODB_URI?.startsWith('mongodb://localhost'))
-        await updateProductStock(order._id.toString())
-    }
+    if (isZarinPalPaymentMethod(order.paymentMethod) || order.paymentAuthority || order.verificationDue)
+      throw new Error('پرداخت زرین‌پال فقط با تأیید درگاه ثبت می‌شود')
+    const token = await reserve(orderId)
+    const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false, inventoryToken: token,
+      inventoryState: 'held', paymentMethod: order.paymentMethod, paymentAuthority: null,
+      verificationDue: null, inventoryExpires: { $gt: new Date() } },
+      { $set: paidFields() }, { new: true, writeConcern: { w: 1, j: true } })
+    if (!paid) throw new Error('Reservation expired')
+    await settle(orderId)
+    order.isPaid = true
+    order.paidAt = paid.paidAt
     if (order.user.email) await sendPurchaseReceipt({ order })
     revalidatePath(`/account/orders/${orderId}`)
     return { success: true, message: 'Order paid successfully' }
@@ -367,40 +367,21 @@ export async function updateOrderToPaid(orderId: string) {
     return { success: false, message: formatError(err) }
   }
 }
-const updateProductStock = async (orderId: string) => {
-  const session = await mongoose.connection.startSession()
-
+export async function reconcilePayment(id: string) {
+  await requireAdmin()
+  await connectToDatabase()
+  const order = await Order.findById(id)
+  if (!order) throw new Error('Order not found')
   try {
-    session.startTransaction()
-    const opts = { session }
-
-    const order = await Order.findOneAndUpdate(
-      { _id: orderId },
-      { isPaid: true, paidAt: new Date() },
-      opts
-    )
-    if (!order) throw new Error('Order not found')
-
-    for (const item of order.items) {
-      const product = await Product.findById(item.product).session(session)
-      if (!product) throw new Error('Product not found')
-
-      product.countInStock -= item.quantity
-      await Product.updateOne(
-        { _id: product._id },
-        { countInStock: product.countInStock },
-        opts
-      )
-    }
-    await session.commitTransaction()
-    session.endSession()
-    return true
-  } catch (error) {
-    await session.abortTransaction()
-    session.endSession()
-    throw error
+    if (order.isPaid) await settle(id)
+    else if (order.paymentAuthority && isZarinPalPaymentMethod(order.paymentMethod))
+      await verifyPayment(order, order.paymentAuthority)
+  } catch {
+    console.error('[recovery] admin reconciliation pending', { id })
   }
+  revalidatePath('/admin/orders/' + id)
 }
+
 export async function deliverOrder(orderId: string) {
   try {
     await requireAdmin()
@@ -410,6 +391,7 @@ export async function deliverOrder(orderId: string) {
     }>('user', 'name email')
     if (!order) throw new Error('Order not found')
     if (!order.isPaid) throw new Error('Order is not paid')
+    if (order.inventoryState && order.inventoryState !== 'done') throw new Error('تسویه موجودی سفارش کامل نشده است')
     order.isDelivered = true
     order.deliveredAt = new Date()
     await order.save()
@@ -426,7 +408,7 @@ export async function deleteOrder(id: string) {
   try {
     await requireAdmin()
     await connectToDatabase()
-    const res = await Order.findByIdAndDelete(id)
+    const res = await Order.findOneAndDelete({ _id: id, inventoryState: null, paymentAuthority: null, paymentRequestId: null })
     if (!res) throw new Error('Order not found')
     revalidatePath('/admin/orders')
     return {
@@ -523,7 +505,12 @@ export async function createPayPalOrder(orderId: string) {
     const order = await Order.findOne(await getOrderAccessFilter(orderId))
     if (order) {
       if (order.paymentMethod !== 'PayPal') throw new Error('Invalid payment method')
-      const paypalOrder = await paypal.createOrder(order.totalPrice)
+      if (order.isPaid) throw new Error('Already paid')
+      const token = await reserve(orderId)
+      const paypalOrder = await paypal.createOrder(order.totalPrice).catch(async error => {
+        await release(orderId, token)
+        throw error
+      })
       order.paymentResult = {
         id: paypalOrder.id,
         email_address: '',
@@ -556,6 +543,8 @@ export async function approvePayPalOrder(
     if (!order) throw new Error('Order not found')
 
     if (order.paymentMethod !== 'PayPal') throw new Error('Invalid payment method')
+    if (order.isPaid || data.orderID !== order.paymentResult?.id) throw new Error('Invalid payment')
+    await reserve(orderId)
     const captureData = await paypal.capturePayment(data.orderID)
     if (
       !captureData ||
@@ -583,13 +572,11 @@ export async function approvePayPalOrder(
       pricePaid:
         captureData.purchase_units[0]?.payments?.captures[0]?.amount?.value,
     }
-    await withBasinPayment(order.items, async session => {
-      if (!session) return order.save()
-      const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false },
-        { isPaid: true, paidAt: order.paidAt, paymentResult: order.paymentResult }, { session, new: true })
-      if (!paid) throw new Error('Already paid')
-      return paid
-    })
+    const paid = await Order.findOneAndUpdate({ _id: orderId, isPaid: false, 'paymentResult.id': data.orderID },
+      { $set: { ...paidFields(), paymentResult: order.paymentResult } },
+      { new: true, writeConcern: { w: 1, j: true } })
+    if (!paid) throw new Error('Already paid')
+    await settle(orderId)
     await sendPurchaseReceipt({ order })
     revalidatePath(`/account/orders/${orderId}`)
     return {

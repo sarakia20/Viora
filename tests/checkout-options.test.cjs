@@ -153,20 +153,6 @@ test('cart keeps opposite sides separate through quantity edits and removal', as
   assert.deepEqual(cart.getState().cart.items.map(i => i.clientId), ['l'])
 })
 
-test('paid side decrements only its own stock and model once', async () => {
-  const product = { category: 'سینک', rightStock: 5, leftStock: 2, countInStock: 7,
-    variants: [{ ...variant }], save: async () => {} }
-  const { withBasinPayment } = load('lib/basin-payment.ts', {
-    mongoose: { connection: { transaction: fn => fn({}) } },
-    './db/models/product.model': { findById: () => ({ session: async () => product }) },
-  })
-  const items = [{ basinSide: 'right', quantity: 2, color: variant.color }]
-  await withBasinPayment(items, async () => true)
-  await withBasinPayment(items, async () => null)
-  assert.deepEqual([product.rightStock, product.leftStock, product.countInStock, product.variants[0].countInStock], [3,2,5,1])
-  await assert.rejects(withBasinPayment([{ basinSide: 'left', quantity: 3 }], async () => true))
-})
-
 test('direction is required by default, including symmetrical sinks with shared stock', async () => {
   const sink = { category: 'سینک', name: 'سینک دو لگنه متقارن', countInStock: 3 }
   const { submit, saved } = setup(sink)
@@ -185,17 +171,6 @@ test('verified single bowl no-drainer or admin confirmation exempts a sink, with
   assert.equal((await setup({ ...sink, singleBowlNoDrainer: false }).submit({})).success, false)
   assert.equal((await setup({ category: 'سینک', singleBowlNoDrainer: true }).submit({})).success, true)
   assert.equal((await setup({ category: 'سینک', name: 'سینک تک لگن با سینی' }).submit({})).success, false)
-})
-
-test('shared stock is deducted once, without inventing directional quantities', async () => {
-  const product = { category: 'سینک', countInStock: 3, save: async () => {} }
-  const { withBasinPayment } = load('lib/basin-payment.ts', {
-    mongoose: { connection: { transaction: fn => fn({}) } },
-    './db/models/product.model': { findById: () => ({ session: async () => product }) },
-  })
-  await withBasinPayment([{ basinSide: 'left', quantity: 2 }], async () => true)
-  assert.equal(product.countInStock, 1)
-  assert.equal(product.leftStock, undefined)
 })
 
 test('catalog exceptions use exact identifiers, with both buttons retained at zero stock', () => {

@@ -195,7 +195,7 @@ export default function OrderDetailsForm({
                 action={() => updateOrderToPaid(order._id.toString())}
               />
             )}
-            {isAdmin && isPaid && !isDelivered && (
+            {isAdmin && isPaid && !isDelivered && (!order.inventoryState || order.inventoryState === 'done') && (
               <ActionButton
                 caption='ثبت تحویل سفارش'
                 action={() => deliverOrder(order._id.toString())}

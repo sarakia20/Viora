@@ -3,6 +3,13 @@ import { Document, Model, model, models, Schema } from 'mongoose'
 import { TIPAX_SHIPPING_METHOD } from '@/lib/shipping'
 
 export interface IOrder extends Document, IOrderInput {
+  inventoryState?: 'reserving' | 'held' | 'releasing' | 'released' | 'settling' | 'done'
+  inventoryToken?: string
+  inventoryExpires?: Date
+  inventoryRetry?: Date
+  gatewayCheckAt?: Date
+  verificationDue?: Date
+  inventoryCleanup?: boolean
   paymentAuthority?: string
   paymentRefId?: string
   paymentRequestId?: string
@@ -55,6 +62,13 @@ const orderSchema = new Schema<IOrder>(
     },
     paymentMethod: { type: String, required: true },
     paymentResult: { id: String, status: String, email_address: String },
+    inventoryState: String,
+    inventoryToken: String,
+    inventoryExpires: Date,
+    inventoryRetry: Date,
+    gatewayCheckAt: Date,
+    verificationDue: Date,
+    inventoryCleanup: Boolean,
     paymentAuthority: { type: String, index: true },
     paymentRefId: { type: String, index: true },
     paymentRequestId: { type: String },

@@ -25,12 +25,7 @@ function harness(productOverrides = {}) {
       return order
     },
     async findOne(filter) { return stored.find(order => order._id === filter._id && order.user === filter.user) },
-    findById() {
-      return {
-        populate: async () => stored[0] && { ...stored[0], user: { email: 'test@example.invalid' } },
-        select: async () => stored[0],
-      }
-    },
+    async findById() { return stored[0] },
     async findOneAndUpdate(filter, update) {
       const order = stored[0]
       if (!order || order.isPaid || (typeof filter.paymentAuthority === 'string' && order.paymentAuthority !== filter.paymentAuthority)) return null
@@ -38,11 +33,14 @@ function harness(productOverrides = {}) {
       if (filter.paymentRequestId && order.paymentRequestId !== filter.paymentRequestId) return null
       Object.assign(order, update.$set)
       for (const key of Object.keys(update.$unset || {})) delete order[key]
-      return { ...order, user: { email: 'test@example.invalid' }, populate: async () => {} }
+      return { ...order, user: { email: 'test@example.invalid' }, populate: async () => ({user:{email:'test@example.invalid'}}) }
     },
-    async updateOne() {},
+    async updateOne() { return { matchedCount: 1 } },
   }
   const mocks = {
+    './db/models/order.model': model,
+    '../inventory': { reserve: async () => 'test' },
+    './inventory': { settle: async () => {}, paidFields: () => ({isPaid:true}) },
     '../db': { connectToDatabase: async () => {} },
     '@/lib/db': { connectToDatabase: async () => {} },
     '@/auth': { auth: async () => ({ user: { id: userId } }) },

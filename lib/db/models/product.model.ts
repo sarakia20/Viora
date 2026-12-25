@@ -3,6 +3,8 @@ import { IProductInput } from '@/types'
 import { catalogOrder } from '../../catalog-order'
 
 export interface IProduct extends Document, IProductInput {
+  inventoryVersion?: number
+  allocations?: { order: string; applied: boolean; lines: { quantity: number; color?: string; basinSide?: 'left' | 'right' }[] }[]
   catalogPriority?: number
   createdAt: Date
   updatedAt: Date
@@ -10,6 +12,8 @@ export interface IProduct extends Document, IProductInput {
 
 const productSchema = new Schema<IProduct>(
   {
+    inventoryVersion: Number,
+    allocations: { type: [Schema.Types.Mixed], select: false, default: undefined },
     name: {
       type: String,
       required: true,

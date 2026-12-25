@@ -136,6 +136,11 @@ export default async function OrdersPage(props: {
                   }`}>
                     {order.isPaid ? 'پرداخت شده' : 'پرداخت نشده'}
                   </span>
+                  {(order.verificationDue || order.inventoryState === 'settling') && (
+                    <div className="mt-2 rounded-lg border border-amber-400 bg-amber-50 p-2 text-sm font-bold text-amber-950">
+                      {order.isPaid ? 'پرداخت موفق • کسری یا خطای موجودی • ارسال نشود' : 'در انتظار تأیید درگاه'}
+                    </div>
+                  )}
                   {order.isPaid && order.paidAt && (
                     <div className='mt-1 text-xs text-slate-600'>{formatAdminDateTime(order.paidAt)}</div>
                   )}

@@ -86,6 +86,7 @@ export const ProductInputSchema = z.object({
 })
 
 export const ProductUpdateSchema = ProductInputSchema.extend({
+  inventoryVersion: z.number().int().nonnegative().optional(),
   _id: z.string(),
 })
 

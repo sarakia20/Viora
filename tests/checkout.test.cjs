@@ -6,16 +6,7 @@ const mongoose = require('mongoose')
 const load = require('./helpers/load-typescript.cjs')
 
 test('checkout persistence and retries on local MongoDB', { timeout: 45000 }, async t => {
-  const database = 'viora_checkout_test_' + randomUUID().replaceAll('-', '')
-  const connection = await mongoose.createConnection('mongodb://127.0.0.1:27017/' + database, { serverSelectionTimeoutMS: 3000 }).asPromise()
-  t.after(async () => {
-    try {
-      if (connection.name !== database || !database.startsWith('viora_checkout_test_')) throw new Error('Unexpected test database')
-      await connection.dropDatabase()
-    } finally {
-      await connection.close()
-    }
-  })
+  const connection = await require('./helpers/standalone.cjs')(t)
   const OrderSchema = load('lib/db/models/order.model.ts').default.schema
   const Order = connection.model('CheckoutTestOrder', OrderSchema, 'orders')
   const Product = connection.model('CheckoutTestProduct', new mongoose.Schema({

@@ -54,6 +54,8 @@ export type Data = {
 // Order
 export type IOrderInput = z.infer<typeof OrderInputSchema>
 export type IOrderList = IOrderInput & {
+  inventoryState?: string
+  verificationDue?: Date
   _id: string
   user: {
     name: string

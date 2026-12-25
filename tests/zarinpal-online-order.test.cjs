@@ -7,23 +7,18 @@ const mongoose = require('mongoose')
 const load = require('./helpers/load-typescript.cjs')
 
 test('online order labels preserve owned payment, server amount and callback validation', { timeout: 45000 }, async t => {
-  const database = 'viora_online_test_' + randomUUID().replaceAll('-', '')
-  const connection = await mongoose.createConnection('mongodb://127.0.0.1:27017/' + database, { serverSelectionTimeoutMS: 3000 }).asPromise()
-  t.after(async () => {
-    try {
-      if (connection.name !== database || !database.startsWith('viora_online_test_')) throw new Error('Unexpected test database')
-      await connection.dropDatabase()
-    } finally { await connection.close() }
-  })
+  const connection = await require('./helpers/standalone.cjs')(t)
+  const Product = connection.model('StockTest', load('lib/db/models/product.model.ts').default.schema, 'products')
   const Order = connection.model('OnlineOrderTest', load('lib/db/models/order.model.ts').default.schema, 'orders')
   const User = connection.model('User', new mongoose.Schema({ email: String, role: String }), 'users')
   const user = await User.create({ email: 'test@example.invalid', role: 'User' })
   let userId = user.id, verifyCode = 100, receipts = 0
   const requests = []
   const mocks = {
+    './db/models/order.model': Order, './db/models/product.model': Product,
     '../db': { connectToDatabase: async () => connection }, '@/lib/db': { connectToDatabase: async () => connection },
     '@/auth': {}, '../db/models/order.model': Order, '@/lib/db/models/order.model': Order,
-    '../db/models/user.model': User, '../db/models/product.model': {}, './setting.actions': {},
+    '../db/models/user.model': User, '../db/models/product.model': Product, './setting.actions': {},
     '@/emails': { sendPurchaseReceipt: async () => { receipts++ } }, '../paypal': {}, 'next/cache': {},
     '../auth-guard': { requireUser: async () => ({ user: { id: userId } }), requireAdmin: async () => {} },
     'next/navigation': { redirect(url) { throw Object.assign(new Error('Next redirect simulated'), { url }) } },
@@ -43,8 +38,10 @@ test('online order labels preserve owned payment, server amount and callback val
   const actions = load('lib/actions/order.actions.ts', mocks, globals)
   const callback = load('app/api/payments/zarinpal/callback/route.ts', mocks, globals)
   async function order(paymentMethod, extra = {}) {
+    const product = new mongoose.Types.ObjectId()
+    await Product.collection.insertOne({ _id: product, slug: String(product), isPublished: true, countInStock: 5 })
     return Order.create({
-      user: user.id, items: [{ product: new mongoose.Types.ObjectId(), clientId: 'test', name: 'کالا', slug: 'test', category: 'test', image: '/test.png', price: 1200, quantity: 2, countInStock: 5 }],
+      user: user.id, items: [{ product, clientId: 'test', name: 'کالا', slug: 'test', category: 'test', image: '/test.png', price: 1200, quantity: 2, countInStock: 5 }],
       shippingAddress: { fullName: 'مشتری', street: 'آدرس', city: 'شیراز', province: 'فارس', phone: '09123456789', postalCode: '1234567890', country: 'Iran' },
       shippingMethod: 'تیپاکس', paymentMethod, itemsPrice: 2400, shippingPrice: 0, taxPrice: 0, totalPrice: 2400, ...extra,
     })
@@ -90,10 +87,10 @@ test('online order labels preserve owned payment, server amount and callback val
     const saved = await order('پرداخت آنلاین')
     assert.equal((await actions.createZarinPalPayment(saved.id)).success, true)
     const count = requests.length
+    verifyCode = -51
     assert.match((await runCallback(saved, 'NOK')).url, /result=failed/)
     assert.match((await runCallback(saved, 'OK', 'A' + '0'.repeat(35))).url, /result=failed/)
-    assert.equal(requests.length, count)
-    verifyCode = -51
+    assert.equal(requests.length, count + 1)
     assert.match((await runCallback(saved)).url, /result=failed/)
     assert.equal((await Order.findById(saved.id)).isPaid, false)
   })

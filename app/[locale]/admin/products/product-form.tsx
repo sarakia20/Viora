@@ -99,6 +99,7 @@ const ProductForm = ({
       const res = await updateProduct({
         ...fields,
         _id: productId,
+        inventoryVersion: product?.inventoryVersion,
         ...(priorityChanged ? { sortOrder: sortOrder ?? null } : {}),
       })
       if (!res.success) {

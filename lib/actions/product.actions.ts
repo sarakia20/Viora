@@ -169,13 +169,15 @@ export async function updateProduct(dataInput: z.infer<typeof ProductUpdateSchem
   }
 
   try {
-    const { _id, sortOrder, ...product } = ProductUpdateSchema.parse(dataInput)
+    const { _id, inventoryVersion, sortOrder, ...product } = ProductUpdateSchema.parse(dataInput)
     product.countInStock = totalStock(product)
     await connectToDatabase()
-    await Product.findByIdAndUpdate(_id, {
+    const updated = await Product.findOneAndUpdate({ _id, inventoryVersion: inventoryVersion ?? { $exists: false }, 'allocations.0': { $exists: false } }, {
+      $inc: { inventoryVersion: 1 },
       $set: { ...product, ...(typeof sortOrder === 'number' ? { sortOrder, catalogPriority: -sortOrder } : {}) },
       ...(sortOrder === null ? { $unset: { sortOrder: 1, catalogPriority: 1 } } : {}),
     })
+    if (!updated) throw new Error('موجودی تغییر کرده یا رزرو فعال وجود دارد. صفحه را تازه کنید.')
     revalidatePath('/admin/products')
     return {
       success: true,
@@ -197,7 +199,7 @@ export async function deleteProduct(id: string) {
 
   try {
     await connectToDatabase()
-    const res = await Product.findByIdAndDelete(id)
+    const res = await Product.findOneAndDelete({ _id: id, 'allocations.0': { $exists: false } })
     if (!res) throw new Error('محصول یافت نشد')
     revalidatePath('/admin/products')
     return {

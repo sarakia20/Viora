@@ -92,14 +92,7 @@ test('checkout renders numeric 11-character input, phone field error and disable
 
 // Local MongoDB is real; authentication/settings are simulated. No .env.local or gateway calls.
 test('server action rejects invalid mobile without inserting an order and stores normalized valid phones', { timeout: 45000 }, async t => {
-  const database = 'viora_phone_test_' + randomUUID().replaceAll('-', '')
-  const connection = await mongoose.createConnection('mongodb://127.0.0.1:27017/' + database, { serverSelectionTimeoutMS: 3000 }).asPromise()
-  t.after(async () => {
-    try {
-      if (connection.name !== database || !database.startsWith('viora_phone_test_')) throw new Error('Unexpected test database')
-      await connection.dropDatabase()
-    } finally { await connection.close() }
-  })
+  const connection = await require('./helpers/standalone.cjs')(t)
   const Order = connection.model('PhoneOrderTest', load('lib/db/models/order.model.ts').default.schema, 'orders')
   const product = { _id: new mongoose.Types.ObjectId(), name: 'کالا', slug: 'test', category: 'test', images: ['/test.png'], price: 1200, countInStock: 5, colors: [], sizes: [], isPublished: true }
   const actions = load('lib/actions/order.actions.ts', {
