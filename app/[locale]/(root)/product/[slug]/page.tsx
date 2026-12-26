@@ -132,11 +132,19 @@ export default async function ProductDetails(props: ProductPageProps) {
     getTranslations(),
   ])
   const hasVariants = Boolean(product.variants?.length)
+  const isChiniKord = /^(?:چینی[ ‌]*کرد|chini[ -]*kord)$/i.test(product.brand)
   const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
-      description={product.description}
-      showDivider={hasVariants || hasColorOptions}
+      description={
+        isChiniKord
+          ? product.description
+              ?.replace(/<(?:br\b[^>]*|\/(?:p|li|tr|div|h[1-6]))>/gi, '\n')
+              .replace(/<[^>]+>|&nbsp;/gi, ' ')
+              .replace(/^[ \t]*(?:[-*▪◾] +|\d+[.)] +)/gm, '• ')
+          : product.description
+      }
+      showDivider={!isChiniKord && (hasVariants || hasColorOptions)}
     />
   )
 
@@ -174,6 +182,7 @@ export default async function ProductDetails(props: ProductPageProps) {
             initialVariantIndex={selectedIndex}
             brandUrl={productBrandHref}
             highlights={highlights}
+            highlightsUnderTitle={isChiniKord}
           />
         ) : (
         <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(260px,0.8fr)] lg:gap-8'>
@@ -188,6 +197,7 @@ export default async function ProductDetails(props: ProductPageProps) {
               </p>
 
               <h1 className='product-title text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
+              {isChiniKord && highlights}
 
               <RatingSummary
                 avgRating={product.avgRating}
@@ -208,7 +218,7 @@ export default async function ProductDetails(props: ProductPageProps) {
                 />
               </div>
             )}
-            {highlights}
+            {!isChiniKord && highlights}
           </div>
 
           <div className='lg:sticky lg:top-40 lg:self-start'>

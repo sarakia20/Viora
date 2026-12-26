@@ -25,12 +25,14 @@ export default function ProductVariantDetails({
   brandUrl,
   initialVariantIndex = DEFAULT_PRODUCT_VARIANT_INDEX,
   highlights,
+  highlightsUnderTitle = false,
 }: {
   product: IProduct
   initialSize: string
   brandUrl?: string
   initialVariantIndex?: number
   highlights?: ReactNode
+  highlightsUnderTitle?: boolean
 }) {
   const t = useTranslations()
   const variants = product.variants ?? []
@@ -84,6 +86,7 @@ export default function ProductVariantDetails({
           </p>
 
           <h1 className='text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
+          {highlightsUnderTitle && highlights}
 
           <RatingSummary
             avgRating={product.avgRating}
@@ -163,7 +166,7 @@ export default function ProductVariantDetails({
           </div>
         )}
 
-        {highlights}
+        {!highlightsUnderTitle && highlights}
       </div>
 
       <div className='lg:sticky lg:top-40 lg:self-start'>
