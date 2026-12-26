@@ -3,6 +3,7 @@ import { IProductInput } from '@/types'
 import { catalogOrder } from '../../catalog-order'
 
 export interface IProduct extends Document, IProductInput {
+  features?: string[]
   inventoryVersion?: number
   allocations?: { order: string; applied: boolean; lines: { quantity: number; color?: string; basinSide?: 'left' | 'right' }[] }[]
   catalogPriority?: number

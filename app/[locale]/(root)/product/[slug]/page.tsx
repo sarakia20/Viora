@@ -133,18 +133,22 @@ export default async function ProductDetails(props: ProductPageProps) {
   ])
   const hasVariants = Boolean(product.variants?.length)
   const isChiniKord = /^(?:چینی[ ‌]*کرد|chini[ -]*kord)$/i.test(product.brand)
+  const isKwc = product.brand === 'KWC'
+  const underTitle = isChiniKord || isKwc
   const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
       description={
-        isChiniKord
-          ? product.description
-              ?.replace(/<(?:br\b[^>]*|\/(?:p|li|tr|div|h[1-6]))>/gi, '\n')
-              .replace(/<[^>]+>|&nbsp;/gi, ' ')
-              .replace(/^[ \t]*(?:[-*▪◾] +|\d+[.)] +)/gm, '• ')
-          : product.description
+        isKwc && Array.isArray(product.features) && product.features.length
+          ? product.features.map(feature => '• ' + feature).join('\n')
+          : isChiniKord
+            ? product.description
+                ?.replace(/<(?:br\b[^>]*|\/(?:p|li|tr|div|h[1-6]))>/gi, '\n')
+                .replace(/<[^>]+>|&nbsp;/gi, ' ')
+                .replace(/^[ \t]*(?:[-*▪◾] +|\d+[.)] +)/gm, '• ')
+            : product.description
       }
-      showDivider={!isChiniKord && (hasVariants || hasColorOptions)}
+      showDivider={!underTitle && (hasVariants || hasColorOptions)}
     />
   )
 
@@ -182,7 +186,7 @@ export default async function ProductDetails(props: ProductPageProps) {
             initialVariantIndex={selectedIndex}
             brandUrl={productBrandHref}
             highlights={highlights}
-            highlightsUnderTitle={isChiniKord}
+            highlightsUnderTitle={underTitle}
           />
         ) : (
         <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(260px,0.8fr)] lg:gap-8'>
@@ -197,7 +201,7 @@ export default async function ProductDetails(props: ProductPageProps) {
               </p>
 
               <h1 className='product-title text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
-              {isChiniKord && highlights}
+              {underTitle && highlights}
 
               <RatingSummary
                 avgRating={product.avgRating}
@@ -218,7 +222,7 @@ export default async function ProductDetails(props: ProductPageProps) {
                 />
               </div>
             )}
-            {!isChiniKord && highlights}
+            {!underTitle && highlights}
           </div>
 
           <div className='lg:sticky lg:top-40 lg:self-start'>
