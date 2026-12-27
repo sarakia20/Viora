@@ -5,6 +5,7 @@ import Pagination from '@/components/shared/pagination'
 import ProductCard from '@/components/shared/product/product-card'
 import { getAllProducts } from '@/lib/actions/product.actions'
 import { getCatalogLandings } from '@/lib/catalog-data'
+import { sanitaryParent, washbasinCategory } from '@/lib/washbasins'
 import { brandGuides, brandHref, categoryHref, collectionHref, collections, type CatalogProduct } from '@/lib/catalog-landings'
 import { isTrackingParam, normalizedPageHref, pageHref, parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
 import { getProductPath } from '@/lib/product-seo'
@@ -51,7 +52,10 @@ async function getLanding(kind: 'brand' | 'subcategory', slug: string, collectio
     const products = entry?.products ?? []
     return {
       ...definition, title: definition.label, path: collectionHref(slug), products,
-      parents: [{ label: definition.category, href: categoryHref(definition.category) }],
+      parents: [
+        ...(definition.category === washbasinCategory ? [sanitaryParent] : []),
+        { label: definition.category, href: categoryHref(definition.category) },
+      ],
       related: catalog.selected.filter(item => item.configuration.collection === slug)
         .map(({ configuration, brand }) => ({ label: definition.label + ' ' + brand.label, href: brandHref(configuration.brand) + '/' + slug })),
       discovery: {

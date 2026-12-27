@@ -208,7 +208,7 @@ export default function Sidebar({
                                       href={
                                         child.title === 'سینک' ||
                                         child.title === 'اجاق گاز' ||
-                                        child.title === 'توالت فرنگی'
+                                        ['توالت فرنگی', 'روشویی'].includes(child.title)
                                           ? getSubCategoryHref(
                                               child.title,
                                               subChild
@@ -376,7 +376,7 @@ export default function Sidebar({
                                   href={
                                     child.title === 'سینک' ||
                                     child.title === 'اجاق گاز' ||
-                                    child.title === 'توالت فرنگی'
+                                    ['توالت فرنگی', 'روشویی'].includes(child.title)
                                       ? getSubCategoryHref(
                                           child.title,
                                           subChild

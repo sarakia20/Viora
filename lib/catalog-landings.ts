@@ -1,3 +1,4 @@
+import { washbasinCategory, washbasins } from './washbasins'
 import { STORE_NAME } from './store-brand'
 import { getCategoryLandingPath } from './category-config'
 import { faucetCategory, faucetGroupSubcategories } from './faucet-catalog'
@@ -28,6 +29,10 @@ type Collection = {
 
 // The selectors use recorded category names, or words verified in recorded product names.
 export const collections: readonly Collection[] = [
+  ...washbasins.map(item => ({
+    ...item, category: washbasinCategory, subCategory: item.label, showWhenEmpty: true,
+    description: `قیمت و مشخصات انواع ${item.label} را مقایسه کنید. ${item.guide}`,
+  })),
   {
     slug: 'kitchen-faucets', label: 'شیر ظرفشویی', category: 'شیرآلات', subCategory: 'شیر آشپزخانه',
     description: `مدل‌های شیر ظرفشویی ${STORE_NAME} را از نظر فرم آبریز، شیوه نصب و رنگ‌های قابل انتخاب مقایسه کنید.`,

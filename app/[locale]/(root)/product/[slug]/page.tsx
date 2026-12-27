@@ -22,6 +22,7 @@ import RatingSummary from '@/components/shared/product/rating-summary'
 import ProductSlider from '@/components/shared/product/product-slider'
 import { getTranslations } from 'next-intl/server'
 import { brandHref, collectionHref, getBrandSlug, getProductCollection } from '@/lib/catalog-landings'
+import { sanitaryParent, washbasinCategory } from '@/lib/washbasins'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import { parsePage, publicMetadata, type QueryParams } from '@/lib/public-seo'
 import { getProductOptions } from '@/lib/product-selection-url'
@@ -102,6 +103,9 @@ export default async function ProductDetails(props: ProductPageProps) {
   const collection = getProductCollection(product)
   if (product.category?.trim() && product.category !== 'all') {
     const selection = new URLSearchParams({ category: product.category })
+    if (product.category === washbasinCategory) {
+      breadcrumbs.push({ name: sanitaryParent.label, href: sanitaryParent.href })
+    }
     breadcrumbs.push({
       name: product.category.trim(),
       href: getCategoryLandingPath(product.category) ?? `/search?${selection}`,

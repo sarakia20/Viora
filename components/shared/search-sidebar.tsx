@@ -1,5 +1,6 @@
 'use client'
 
+import { washbasinCategory, washbasins } from '@/lib/washbasins'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
@@ -30,6 +31,7 @@ const sinkSubCategories = ['گرانیتی', 'استیل توکار', 'سینک 
 const floorDrainSubCategories = ['کف شور خطی', 'کف شور مربعی']
 
 const subCategoryFilters: Record<string, readonly string[]> = {
+  [washbasinCategory]: washbasins.map(item => item.label),
   سینک: sinkSubCategories,
   'کف شور': floorDrainSubCategories,
   [flushTankCategory]: flushTankSubCategories,

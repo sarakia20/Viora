@@ -9,6 +9,7 @@ import { cache } from 'react'
 import CategoryDiscovery from '@/components/shared/category-discovery'
 import Pagination from '@/components/shared/pagination'
 import ProductCard from '@/components/shared/product/product-card'
+import { sanitaryParent, washbasinCategory, washbasins } from '@/lib/washbasins'
 import { getCategoryConfig } from '@/lib/category-config'
 import { getAllProducts } from '@/lib/actions/product.actions'
 import { catalogSort } from '@/lib/catalog-order'
@@ -74,6 +75,7 @@ export default async function CategoryPage(props: {
   const redirect = normalizedPageHref('/category/' + category.slug, page, searchParams)
   if (redirect) permanentRedirect(redirect)
 
+  const isWashbasin = category.productCategory === washbasinCategory
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -84,9 +86,13 @@ export default async function CategoryPage(props: {
         name: 'خانه',
         item: SITE_URL,
       },
+      ...(isWashbasin ? [{
+        '@type': 'ListItem', position: 2, name: sanitaryParent.label,
+        item: new URL(sanitaryParent.href, SITE_URL).toString(),
+      }] : []),
       {
         '@type': 'ListItem',
-        position: 2,
+        position: isWashbasin ? 3 : 2,
         name: category.productCategory,
         item: new URL('/category/' + category.slug, SITE_URL).toString(),
       },
@@ -98,6 +104,10 @@ export default async function CategoryPage(props: {
       <nav aria-label='مسیر راهنما' className='flex flex-wrap gap-2 text-sm text-muted-foreground'>
         <Link href='/'>خانه</Link>
         <span aria-hidden='true'>/</span>
+        {isWashbasin && <>
+          <Link href={sanitaryParent.href}>{sanitaryParent.label}</Link>
+          <span aria-hidden='true'>/</span>
+        </>}
         <Link href={`/category/${category.slug}`} aria-current='page'>{category.productCategory}</Link>
       </nav>
       <script
@@ -125,6 +135,14 @@ export default async function CategoryPage(props: {
             {data.totalProducts} محصول یافت شد
           </p>
         </div>
+
+        {isWashbasin && (
+          <nav aria-label='نوع روشویی' className='flex flex-wrap gap-3'>
+            {washbasins.map(({ label }) => (
+              <Link key={label} className='underline' href={getSubCategoryHref(washbasinCategory, label)}>{label}</Link>
+            ))}
+          </nav>
+        )}
 
         {category.slug === 'hoods' && (
           <nav aria-label='نوع هود' className='flex flex-wrap gap-3'>

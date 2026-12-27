@@ -1,3 +1,4 @@
+import { washbasinCategory, washbasins } from '@/lib/washbasins'
 import { faucetCategory, faucetGroups } from './faucet-catalog'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import { collectionHref, getExactCollection } from '@/lib/catalog-landings'
@@ -18,7 +19,7 @@ export const categoryGroups: Record<string, CategoryItem[]> = {
       ],
     },
     { title: 'توالت ایرانی' },
-    { title: 'روشویی' },
+    { title: washbasinCategory, children: washbasins.map(item => item.label) },
   ],
 
   'تجهیزات آشپزخانه': [

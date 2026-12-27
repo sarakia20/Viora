@@ -64,7 +64,7 @@ test('new and existing landings have metadata, one H1 and canonical breadcrumb',
     const tree = nodes(await page.default(props(slug, { page: '2' })))
     assert.equal(tree.filter(node => node.type === 'h1').length, 1)
     const breadcrumb = JSON.parse(tree.find(node => node.type === 'script').props.dangerouslySetInnerHTML.__html)
-    assert.equal(breadcrumb.itemListElement[1].item, `https://viora-store.ir/category/${slug}`)
+    assert.equal(breadcrumb.itemListElement.at(-1).item, `https://viora-store.ir/category/${slug}`)
     assert.equal(page.calls.length, 1, 'metadata and body share the query')
     const category = config.getCategoryConfig(slug)
     assert.deepEqual(page.calls[0].category, category.productCategories ?? category.productCategory)
@@ -600,4 +600,30 @@ test('homepage faucet accordion lists both configured branches without product a
   }
   assert.ok(!html.includes('همه شیرآلات روکار'))
   assert.ok(!html.includes('همه شیرآلات توکار'))
+})
+
+test('washbasin menu, search filters, product collections and parent breadcrumb agree', async () => {
+  const menu = load('lib/store-category-menu.ts')
+  const catalog = load('lib/catalog-landings.ts')
+  const category = 'روشویی'
+  const group = 'چینی آلات بهداشتی'
+  const types = menu.categoryGroups[group].find(item => item.title === category).children
+  assert.deepEqual([...types], ['روشویی دیواری', 'روشویی پایه دار', 'روشویی روکابینتی', 'روشویی زیرسنگی'])
+  assert.equal(menu.getSubCategoryHref(group, category), '/category/washbasins')
+  const products = types.map(subCategory => ({ category, subCategory }))
+  const { subcategories } = catalog.buildCatalogLandings([
+    ...products, { category }, { category: 'شیرآلات', subCategory: types[0] },
+  ])
+  for (const product of products) {
+    const { subCategory } = product
+    const collection = catalog.getProductCollection(product)
+    assert.equal(menu.getSubCategoryHref(category, subCategory), '/subcategory/' + collection.slug)
+    assert.deepEqual([...subcategories.get(collection.slug).products], [product])
+    assert.equal(catalog.catalogSubcategoryFilter(subCategory).subCategory, subCategory)
+  }
+  const page = pageModule()
+  const tree = nodes(await page.default(props('washbasins')))
+  const schema = JSON.parse(tree.find(node => node.type === 'script').props.dangerouslySetInnerHTML.__html)
+  assert.deepEqual(schema.itemListElement.map(item => item.name), ['خانه', group, category])
+  assert.equal(page.calls[0].category, category)
 })
