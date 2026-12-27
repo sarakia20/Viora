@@ -17,6 +17,7 @@ import ProductPrice from '@/components/shared/product/product-price'
 import ProductGallery from '@/components/shared/product/product-gallery'
 import ProductVariantDetails from '@/components/shared/product/product-variant-details'
 import ProductHighlights from '@/components/shared/product/product-highlights'
+import { isAuditedProduct, technicalFeatures } from '@/lib/kwc-basin-details'
 import { Separator } from '@/components/ui/separator'
 import RatingSummary from '@/components/shared/product/rating-summary'
 import ProductSlider from '@/components/shared/product/product-slider'
@@ -138,12 +139,15 @@ export default async function ProductDetails(props: ProductPageProps) {
   const hasVariants = Boolean(product.variants?.length)
   const isChiniKord = /^(?:چینی[ ‌]*کرد|chini[ -]*kord)$/i.test(product.brand)
   const isKwc = product.brand === 'KWC'
-  const underTitle = isKwc
+  const audited = isAuditedProduct(product)
+  const underTitle = audited || isKwc
   const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
       description={
-        isKwc && Array.isArray(product.features) && product.features.length
+        audited
+          ? technicalFeatures(product.features).map(feature => '• ' + feature).join('\n')
+          : isKwc && Array.isArray(product.features) && product.features.length
           ? product.features.map(feature => '• ' + feature).join('\n')
           : isChiniKord
             ? product.description

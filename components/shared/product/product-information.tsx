@@ -3,6 +3,7 @@ import styles from './product-information.module.css'
 import Link from 'next/link'
 import { getCategoryLandingPath } from '@/lib/category-config'
 import ProductDescription from './product-description'
+import { technicalRows } from '@/lib/kwc-basin-details'
 
 export default function ProductInformation({ product }: { product: IProduct }) {
   const categoryHref = getCategoryLandingPath(product.category) ??
@@ -13,6 +14,7 @@ export default function ProductInformation({ product }: { product: IProduct }) {
     ['زیرمجموعه', product.subCategory],
     ['رنگ / مدل‌های قابل انتخاب', (product.variants?.length ? product.variants.map(v => v.color) : product.colors).join('، ')],
     ['سایزهای قابل انتخاب', product.sizes.join('، ')],
+    ...technicalRows(product),
   ].filter(([, value]) => value?.trim())
 
   return (
