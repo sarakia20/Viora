@@ -138,7 +138,10 @@ export default async function ProductDetails(props: ProductPageProps) {
   const hasVariants = Boolean(product.variants?.length)
   const isChiniKord = /^(?:چینی[ ‌]*کرد|chini[ -]*kord)$/i.test(product.brand)
   const isKwc = product.brand === 'KWC'
-  const underTitle = isChiniKord || isKwc
+  const isSquatToilet =
+    product.category?.trim() === 'توالت ایرانی' ||
+    product.subCategory?.trim() === 'توالت ایرانی'
+  const underTitle = (isChiniKord && !isSquatToilet) || isKwc
   const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
