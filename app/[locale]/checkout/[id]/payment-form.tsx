@@ -206,7 +206,7 @@ export default function OrderDetailsForm({
               <ul>
                 {items.map((item) => (
                   <li key={item.clientId}>
-                    {item.name}{item.basinSide && (item.basinSide === 'right' ? '، لگن راست' : '، لگن چپ')} × {item.quantity} = {item.price.toLocaleString('fa-IR')} تومان
+                    {item.name}{item.size && '، سایز: ' + item.size}{item.color && '، رنگ: ' + item.color}{item.basinSide && (item.basinSide === 'right' ? '، لگن راست' : '، لگن چپ')} × {item.quantity} = {item.price.toLocaleString('fa-IR')} تومان
                   </li>
                 ))}
               </ul>

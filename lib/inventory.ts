@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Types } from 'mongoose'
 import Order, { IOrder } from './db/models/order.model'
 import Product, { IProduct } from './db/models/product.model'
+import { matchesOption, hasDrainOptions } from './linear-drain'
 import { splitStock } from './basin'
 
 type Line = NonNullable<IProduct['allocations']>[number]['lines'][number]
@@ -18,8 +19,10 @@ function subtract(value: unknown, n: number) {
 
 // Work on a private snapshot. A variant may consume both a side and a model.
 function consume(p: IProduct, lines: Line[]) {
-  for (const { quantity, color, basinSide } of lines) {
-    const variant = p.variants?.find(v => v.color === color)
+  const combined = hasDrainOptions(p)
+  for (const { quantity, color, size, basinSide } of lines) {
+    const variant = p.variants?.find(v => matchesOption(combined, v, color, size))
+    if (combined && (!variant || variant.usesProductStock)) throw insufficient()
     if (p.variants?.length && !variant) throw insufficient()
     const own = variant && !variant.usesProductStock
     if (splitStock(p)) {
@@ -32,6 +35,8 @@ function consume(p: IProduct, lines: Line[]) {
     }
     if (variant && own) variant.countInStock = subtract(variant.countInStock ?? Reflect.get(variant, 'stock'), quantity)
   }
+  if (combined)
+    p.countInStock = p.variants?.reduce((sum, row) => sum + (row.countInStock ?? 0), 0) ?? 0
 }
 
 function groups(order: IOrder) {
@@ -39,7 +44,7 @@ function groups(order: IOrder) {
   for (const item of order.items) {
     const id = String(item.product)
     const lines = map.get(id) ?? []
-    lines.push({ quantity: item.quantity, color: item.color, basinSide: item.basinSide })
+    lines.push({ quantity: item.quantity, color: item.color, ...(item.size ? { size: item.size } : {}), basinSide: item.basinSide })
     map.set(id, lines)
   }
   if (!map.size) throw insufficient()

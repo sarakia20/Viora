@@ -27,6 +27,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { toSlug } from '@/lib/utils'
 import { IProductInput } from '@/types'
 
+import { useState } from 'react'
+import { hasDrainOptions, isLinearDrain } from '@/lib/linear-drain'
+
 const productDefaultValues: IProductInput = {
   name: '',
   slug: '',
@@ -73,8 +76,15 @@ const ProductForm = ({
 
   const values = form.watch()
   const directional = splitStock(values)
+  const [convert, setConvert] = useState(false)
+  const linear = isLinearDrain(values.subCategory)
+  const combined = linear && (convert || type === 'Create' || hasDrainOptions(values))
   const { toast } = useToast()
   async function onSubmit(values: IProductInput) {
+    if (combined && !values.variants?.length) {
+      toast({ variant: 'destructive', description: 'حداقل یک ترکیب سایز و رنگ لازم است' })
+      return
+    }
     if (type === 'Create') {
       const res = await createProduct(values)
       if (!res.success) {
@@ -237,6 +247,33 @@ const ProductForm = ({
             )}
           />
         </div>
+        {linear && !combined && (
+          <Button type="button" variant="outline" onClick={() => setConvert(true)}>
+            تعریف ترکیب سایز و رنگ
+          </Button>
+        )}
+        {combined ? (
+          <fieldset className="space-y-3 rounded-xl border p-4">
+            <legend>ترکیب‌های سایز و رنگ</legend>
+            <p className="text-sm">قیمت‌ها به تومان است. برای ترکیب ناموجود، موجودی را صفر وارد کنید.</p>
+            {values.variants?.map((_, index) => (
+              <div key={index} className="grid gap-3 border-b pb-3 sm:grid-cols-2 lg:grid-cols-3">
+                {(['size', 'color', 'image', 'price', 'listPrice', 'countInStock'] as const).map((key, i) => (
+                  <label key={key} className="text-sm">
+                    {['سایز', 'رنگ', 'مسیر تصویر', 'قیمت فروش', 'قیمت مصرف‌کننده', 'موجودی'][i]}
+                    <Input required type={i < 3 ? 'text' : 'number'} min={i === 5 ? 0 : 1}
+                      {...form.register(`variants.${index}.${key}`, { valueAsNumber: i >= 3 })} />
+                  </label>
+                ))}
+                <Button type="button" variant="outline" disabled={values.variants?.length === 1} onClick={() =>
+                  form.setValue('variants', values.variants?.filter((_, j) => j !== index))}>حذف ترکیب</Button>
+              </div>
+            ))}
+            <Button type="button" onClick={() => form.setValue('variants', [
+              ...(values.variants ?? []), { size: '', color: '', image: '', price: 0, listPrice: 0, countInStock: 0 },
+            ])}>افزودن ترکیب</Button>
+          </fieldset>
+        ) : (
         <div className='flex flex-col gap-5 md:flex-row'>
           <FormField
             control={form.control}
@@ -284,6 +321,7 @@ const ProductForm = ({
             )}
           />
         </div>
+        )}
         {values.category === 'سینک' && (
           <fieldset className="space-y-3 rounded-xl border p-4">
             <legend>جهت لگن</legend>
@@ -324,7 +362,7 @@ const ProductForm = ({
 
           </fieldset>
         )}
-        <div className='flex flex-col gap-5 md:flex-row'>
+        {!combined && <div className='flex flex-col gap-5 md:flex-row'>
   <FormField
     control={form.control}
     name='colors'
@@ -380,7 +418,7 @@ const ProductForm = ({
       </FormItem>
     )}
   />
-</div>
+</div>}
 
         <div className='flex flex-col gap-5 md:flex-row'>
           <FormField

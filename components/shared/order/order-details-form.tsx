@@ -128,7 +128,8 @@ export default function OrderDetailsForm({
                               جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}
                             </span>
                           )}
-                          {isAdmin && item.color?.trim() && (
+                          {item.size && <span className='block text-sm'>سایز: <bdi>{item.size}</bdi></span>}
+                          {item.color?.trim() && (
                             <span className='mt-1 block text-sm text-muted-foreground'>
                               رنگ: <bdi>{item.color}</bdi>
                             </span>

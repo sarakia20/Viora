@@ -123,7 +123,7 @@ export default async function PurchaseReceiptEmail({
                   <Column className='align-top'>
                     <Link href={`${site.url}/product/${item.slug}`}>
                       <Text className='mx-2 my-0'>
-                        {item.name}
+                        {item.name}{item.size && '، سایز: ' + item.size}{item.color && '، رنگ: ' + item.color}
                         {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>} x {item.quantity}
                       </Text>
                     </Link>

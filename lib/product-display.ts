@@ -47,6 +47,7 @@ export function normalizeProduct<T extends object>(product: T) {
     const discount = finiteNumber(variant.discountPercent)
 
     return [{
+      ...(typeof variant.size === 'string' ? { size: variant.size } : {}),
       color: variant.color,
       image: getProductImageSource(variant.image) ?? '',
       price: price(variant.price),

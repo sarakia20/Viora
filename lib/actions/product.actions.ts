@@ -1,4 +1,5 @@
 'use server'
+import { prepareDrain } from '../linear-drain'
 import { totalStock } from '../basin'
 
 import data from '@/lib/data'
@@ -143,6 +144,7 @@ export async function createProduct(dataInput: IProductInput) {
 
   try {
     const { sortOrder, ...product } = ProductInputSchema.parse(dataInput)
+    prepareDrain(product)
     product.countInStock = totalStock(product)
     await connectToDatabase()
     await Product.create({
@@ -170,6 +172,7 @@ export async function updateProduct(dataInput: z.infer<typeof ProductUpdateSchem
 
   try {
     const { _id, inventoryVersion, sortOrder, ...product } = ProductUpdateSchema.parse(dataInput)
+    prepareDrain(product)
     product.countInStock = totalStock(product)
     await connectToDatabase()
     const updated = await Product.findOneAndUpdate({ _id, inventoryVersion: inventoryVersion ?? { $exists: false }, 'allocations.0': { $exists: false } }, {

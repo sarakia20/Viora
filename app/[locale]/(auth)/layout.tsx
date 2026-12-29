@@ -12,7 +12,7 @@ export default async function AuthLayout({
       <header className='mb-5 mt-6 sm:mb-6 sm:mt-10'>
         <Link href='/'>
           <Image
-            src='/viora-logo.png'
+            src='/icons/viora-logo.png'
             alt='logo'
             width={64}
             height={64}

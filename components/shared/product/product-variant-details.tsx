@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { hasDrainOptions } from '@/lib/linear-drain'
 import { Check } from 'lucide-react'
 import { IProduct } from '@/lib/db/models/product.model'
 import { generateId, round2 } from '@/lib/utils'
@@ -37,14 +38,16 @@ export default function ProductVariantDetails({
   const t = useTranslations()
   const variants = product.variants ?? []
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(initialVariantIndex)
-  const [selectedSize, setSelectedSize] = useState(initialSize)
+  const combined = hasDrainOptions(product)
+  const [legacySize, setSelectedSize] = useState(initialSize)
   const selectedVariant = getProductVariant(product, selectedVariantIndex)
 
   if (!selectedVariant) return null
 
+  const selectedSize = combined ? selectedVariant.size : legacySize
   const selections = variants.map(getVariantSelection)
   const sizes = getProductOptions(product.sizes)
-  const hasQualityGrades = selections.every(({ key }) => key === 'grade')
+  const hasQualityGrades = !combined && selections.every(({ key }) => key === 'grade')
   const selectedGrade = selections[selectedVariantIndex]?.label
   const galleryImage = getVariantImage(product.slug, selectedVariant)
   const image = galleryImage || product.images[0] || PRODUCT_IMAGE_PLACEHOLDER
@@ -55,19 +58,50 @@ export default function ProductVariantDetails({
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
     const requestedSize = url.searchParams.get('size')
-    const size = requestedSize !== null && sizes.includes(requestedSize) ? selectedSize : undefined
+    const size = combined ? variants[index].size
+      : requestedSize !== null && sizes.includes(requestedSize) ? selectedSize : undefined
     window.history.replaceState(null, '', updateProductVariantUrl(url, selections[index], size, sizes))
   }
 
   function selectSize(size: string) {
+    if (combined) {
+      const rows = variants.filter(row => row.size === size)
+      const next = rows.find(row => row.color === selectedVariant?.color)
+        ?? rows.find(row => row.countInStock) ?? rows[0]
+      if (next) selectVariant(variants.indexOf(next))
+      return
+    }
     setSelectedSize(size)
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
     window.history.replaceState(null, '', updateProductVariantUrl(url, selections[selectedVariantIndex], size, sizes))
   }
 
+  const sizeButtons = sizes.length > 0 && (
+    <div className='mt-2 space-y-2'>
+      <div className='font-medium'>سایز:</div>
+      <div className='flex flex-wrap gap-2'>
+        {sizes.map((size) => (
+          <button
+            key={size}
+            type='button'
+            onClick={() => selectSize(size)}
+            aria-pressed={selectedSize === size}
+            className={
+              selectedSize === size
+                ? 'rounded-xl border-2 border-slate-900 bg-slate-50 px-4 py-2 text-sm font-medium'
+                : 'rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-medium hover:border-slate-400'
+            }
+          >
+            {size}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   const stock = getProductStock(product, selectedVariant)
-  const isInStock = stock > 0
+  const isInStock = stock > 0 && (!combined || (!!selectedSize && !selectedVariant.usesProductStock))
 
   return (
     <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(260px,0.8fr)] lg:gap-8'>
@@ -98,6 +132,9 @@ export default function ProductVariantDetails({
           <Separator />
         </div>
 
+        {combined && !highlightsUnderTitle && highlights}
+        {combined && sizeButtons}
+
         {hasQualityGrades ? (
           <fieldset className='min-w-0'>
             <legend className='mb-2 text-sm font-semibold text-slate-900'>
@@ -126,7 +163,7 @@ export default function ProductVariantDetails({
           <div className='space-y-2'>
             <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900' aria-live='polite'>{selectedVariant.color}</span></div>
             <div className={colorOptionsClassName}>
-              {variants.map((variant, index) => (
+              {variants.map((variant, index) => (!combined || variant.size === selectedSize) && (
                 <button
                   key={`${variant.color}-${index}`}
                   type='button'
@@ -143,30 +180,9 @@ export default function ProductVariantDetails({
           </div>
         )}
 
-        {sizes.length > 0 && (
-          <div className='mt-2 space-y-2'>
-            <div className='font-medium'>سایز:</div>
-            <div className='flex flex-wrap gap-2'>
-              {sizes.map((size) => (
-                <button
-                  key={size}
-                  type='button'
-                  onClick={() => selectSize(size)}
-                  aria-pressed={selectedSize === size}
-                  className={
-                    selectedSize === size
-                      ? 'rounded-xl border-2 border-slate-900 bg-slate-50 px-4 py-2 text-sm font-medium'
-                      : 'rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-medium hover:border-slate-400'
-                  }
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {!combined && sizeButtons}
 
-        {!highlightsUnderTitle && highlights}
+        {!combined && !highlightsUnderTitle && highlights}
       </div>
 
       <div className='lg:sticky lg:top-40 lg:self-start'>
@@ -182,7 +198,7 @@ export default function ProductVariantDetails({
               />
             </div>
 
-            {isInStock && stock <= 3 && (
+            {!combined && isInStock && stock <= 3 && (
                 <div className='text-destructive font-bold'>
                   {t('Product.Only X left in stock - order soon', {
                     count: stock,
@@ -197,7 +213,7 @@ export default function ProductVariantDetails({
                   : 'text-destructive text-xl'
               }
             >
-              {isInStock ? 'موجود' : 'ناموجود'}
+              {isInStock ? (combined ? 'موجودی: ' + stock.toLocaleString('fa-IR') + ' عدد' : 'موجود') : 'ناموجود'}
             </div>
 
             {((isInStock && hasProductPrice(selectedVariant.price)) || basinStock(product)) && (

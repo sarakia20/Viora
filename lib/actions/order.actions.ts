@@ -1,4 +1,5 @@
 'use server'
+import { matchesOption, hasDrainOptions } from '../linear-drain'
 import { basinStock, sides, splitStock } from '../basin'
 import { reserve, release, settle, paidFields } from '../inventory'
 import { verifyPayment } from '../verify-payment'
@@ -114,11 +115,13 @@ const createOrderFromCart = async (
     const product = normalizeProduct(rawProduct)
     // Legacy products use colors with the base price/stock; newer products use variants.
     // Never fall back to base pricing when a product has variants.
+    const combined = hasDrainOptions(product)
     const hasVariants = Boolean(product.variants?.length)
     const variant = hasVariants && item.color
-      ? product.variants?.find((candidate) => candidate.color === item.color)
+      ? product.variants?.find((candidate) => matchesOption(combined, candidate, item.color, item.size))
       : undefined
     if (
+      (combined && (!variant || variant.usesProductStock || variant.price <= 0)) ||
       (hasVariants && !variant) ||
       (!hasVariants && (item.color ? !product.colors?.includes(item.color) : Boolean(product.colors?.length))) ||
       (item.size ? !product.sizes?.includes(item.size) : Boolean(product.sizes?.length))
@@ -145,6 +148,12 @@ const createOrderFromCart = async (
         if (total > stock) throw new CheckoutInputError('موجودی مدل انتخابی کافی نیست.')
         sharedStockQuantities.set(variantKey, total)
       }
+    }
+    if (combined) {
+      const key = JSON.stringify([productId, item.size, item.color])
+      const total = (sharedStockQuantities.get(key) ?? 0) + item.quantity
+      if (total > stock) throw new CheckoutInputError('موجودی سایز و رنگ انتخابی کافی نیست')
+      sharedStockQuantities.set(key, total)
     }
     const quantityAgainstStock = (!basin && variant?.usesProductStock ? sharedStockQuantities.get(productId) ?? 0 : 0) + item.quantity
     if (!Number.isFinite(countInStock) || !Number.isInteger(item.quantity) || item.quantity < 1 || countInStock < quantityAgainstStock)

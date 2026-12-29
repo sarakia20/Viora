@@ -1,4 +1,5 @@
 import type { IProduct } from '@/lib/db/models/product.model'
+import { hasDrainOptions } from './linear-drain'
 import { getProductImageSource } from './store-images'
 
 export const DEFAULT_PRODUCT_VARIANT_INDEX = 0
@@ -19,9 +20,16 @@ export function getVariantSelection(variant: Variant) {
 }
 
 export function getRequestedVariantIndex(
-  product: Pick<IProduct, 'variants'>,
-  { color, grade }: { color?: string | string[]; grade?: string | string[] }
+  product: Pick<IProduct, 'variants' | 'subCategory'>,
+  { color, grade, size }: { color?: string | string[]; grade?: string | string[]; size?: string | string[] }
 ) {
+  if (hasDrainOptions(product)) {
+    const rows = product.variants ?? []
+    const matches = rows.filter(row => (size === undefined || row.size === size) &&
+      (color === undefined || row.color === color))
+    if (grade !== undefined || !matches.length) return undefined
+    return rows.indexOf(matches.find(row => row.countInStock) ?? matches[0])
+  }
   if ((color === undefined) === (grade === undefined)) return undefined
   const key = grade === undefined ? 'color' : 'grade'
   const query = grade ?? color

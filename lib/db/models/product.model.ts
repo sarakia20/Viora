@@ -5,7 +5,7 @@ import { catalogOrder } from '../../catalog-order'
 export interface IProduct extends Document, IProductInput {
   features?: string[]
   inventoryVersion?: number
-  allocations?: { order: string; applied: boolean; lines: { quantity: number; color?: string; basinSide?: 'left' | 'right' }[] }[]
+  allocations?: { order: string; applied: boolean; lines: { quantity: number; size?: string; color?: string; basinSide?: 'left' | 'right' }[] }[]
   catalogPriority?: number
   createdAt: Date
   updatedAt: Date
@@ -81,6 +81,7 @@ const productSchema = new Schema<IProduct>(
 
     variants: [
       {
+        size: String,
         color: String,
         image: String,
         price: Number,

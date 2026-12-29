@@ -11,6 +11,7 @@ import ImageHover from './image-hover'
 import { basinStock } from '@/lib/basin'
 import AddToCart from './add-to-cart'
 import { getProductPath } from '@/lib/product-seo'
+import { hasDrainOptions } from '@/lib/linear-drain'
 import { getProductImageAlt, getProductVariant } from '@/lib/product-variant'
 import { getProductStock, hasProductPrice, normalizeProduct } from '@/lib/product-display'
 import { PRODUCT_IMAGE_PLACEHOLDER } from '@/lib/store-images'
@@ -30,10 +31,11 @@ const ProductCard = ({
   priorityImage?: boolean
 }) => {
   const product = normalizeProduct(rawProduct)
-  const variant = getProductVariant(product)
+  const combined = hasDrainOptions(product)
+  const variant = (combined && product.variants?.find(row => row.countInStock)) || getProductVariant(product)
   const offer = variant ?? product
   const stock = getProductStock(product, variant)
-  const canPurchase = !basinStock(product) && stock > 0 && hasProductPrice(offer.price)
+  const canPurchase = !combined && !basinStock(product) && stock > 0 && hasProductPrice(offer.price)
   const imageSizes = hideDetails
     ? '(max-width: 639px) 50vw, (max-width: 767px) 33vw, (max-width: 1023px) 25vw, 17vw'
     : '(max-width: 639px) 82vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw'

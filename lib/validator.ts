@@ -54,6 +54,7 @@ export const ProductInputSchema = z.object({
   variants: z
     .array(
       z.object({
+        size: z.string().optional(),
         color: z.string(),
         image: z.string(),
         price: z.number(),
