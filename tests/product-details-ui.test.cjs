@@ -301,3 +301,51 @@ test('both selectors use a single scrolling row with no labels below color circl
     }
   }
 })
+
+test('only a lower displayed sale price shows a discount and previous price', () => {
+  const Price = load('components/shared/product/product-price.tsx', {
+    'next-intl': { useLocale: () => 'fa' },
+    '@/hooks/use-setting-store': select => select({ setting: { availableCurrencies: [{ code: 'IRT' }], currency: 'IRT' } }),
+  }).default
+  for (const detail of [true, false]) {
+    const render = (listPrice, discountPercent) => renderToStaticMarkup(
+      React.createElement(Price, { price: 1000, listPrice, discountPercent, detail }))
+    for (const listPrice of [undefined, 900, 1000, 1000.1]) {
+      for (const percent of [undefined, 0, 15]) {
+        const html = render(listPrice, percent)
+        assert.doesNotMatch(html, /line-through|٪/)
+        assert.equal(html.split('۱٬۰۰۰').length, 2)
+      }
+    }
+    assert.match(render(1250, 0), /۲۰٪.*line-through/)
+    assert.match(render(1001, 0), /۰٫۱٪.*line-through/)
+  }
+})
+
+test('linear drain places size and color between rating and highlights', () => {
+  const Rating = () => React.createElement('p', {id:'rating'}, 'امتیاز و نظرات')
+  const Price = load('components/shared/product/product-price.tsx', {
+    'next-intl': { useLocale: () => 'fa' },
+    '@/hooks/use-setting-store': select => select({ setting: { availableCurrencies: [{ code: 'IRT' }], currency: 'IRT' } }),
+  }).default
+  const Details = load('components/shared/product/product-variant-details.tsx', {
+    'next-intl': { useTranslations: () => () => 'stock' },
+    './product-price': Price, './rating-summary': Rating,
+    './product-gallery': () => React.createElement('div', null, 'تصویر'),
+    './add-to-cart': () => React.createElement('button', null, 'افزودن به سبد خرید'),
+  }).default
+  const drain = { ...product, name: 'کفشور خطی', subCategory: 'کف شور خطی',
+    variants: product.variants.map((v, i) => ({
+      ...v, size: i === 2 ? '60' : '30', color: i === 1 ? 'مشکی' : 'سیلور',
+      listPrice: v.price,
+    })) }
+  for (const highlightsUnderTitle of [true, false]) {
+    const html = renderToStaticMarkup(React.createElement(Details, {
+      product: drain, initialSize: '30', highlightsUnderTitle,
+      highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
+    }))
+    assert.match(html, /<h1.*id="rating".*سایز.*رنگ:.*<h2/)
+    assert.equal(html.split('<h2').length, 2)
+    assert.doesNotMatch(html, /line-through|٪/)
+  }
+})

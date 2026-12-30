@@ -125,7 +125,7 @@ export default function ProductVariantDetails({
           </p>
 
           <h1 className='text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
-          {highlightsUnderTitle && highlights}
+          {!combined && highlightsUnderTitle && highlights}
 
           <RatingSummary
             avgRating={product.avgRating}
@@ -137,7 +137,6 @@ export default function ProductVariantDetails({
           <Separator />
         </div>
 
-        {combined && !highlightsUnderTitle && highlights}
         {combined && sizeButtons}
 
         {hasQualityGrades ? (
@@ -187,7 +186,7 @@ export default function ProductVariantDetails({
 
         {!combined && sizeButtons}
 
-        {!combined && !highlightsUnderTitle && highlights}
+        {(combined || !highlightsUnderTitle) && highlights}
       </div>
 
       <div className='lg:sticky lg:top-40 lg:self-start'>
