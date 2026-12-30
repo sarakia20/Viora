@@ -77,6 +77,7 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
       })
       return result.products.map(({ slug }) => slug)
     }
+    const xmlUrl = (url) => url.replaceAll('&', '&amp;')
     const selection = (subCategory) => new URLSearchParams({ category: 'شیرآلات', subCategory }).toString()
     await Product.collection.insertMany([
       product('without-subcategory', undefined),
@@ -97,7 +98,7 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
       assert.ok(!before.some(({ children }) => children.includes(label)))
       assert.deepEqual(await list(label), [])
       if (label !== surface[0]) {
-        assert.ok(!(await sitemap()).some(({ url }) => url.includes(selection(label))))
+        assert.ok(!(await sitemap()).some(({ url }) => url.includes(xmlUrl(selection(label)))))
       }
 
       if (isNewShower) {
@@ -122,7 +123,7 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
         assert.ok(metadata.title.absolute.includes(label))
         assert.ok(metadata.description.includes(label))
         assert.equal(metadata.alternates.canonical, canonical)
-        assert.ok((await sitemap()).some(({ url }) => url === canonical))
+        assert.ok((await sitemap()).some(({ url }) => url === xmlUrl(canonical)))
         const page = [...elements(await search.default(searchProps))]
         const script = page.find(({ type, props }) => type === 'script' && props.type === 'application/ld+json')
         const breadcrumb = JSON.parse(script.props.dangerouslySetInnerHTML.__html)
@@ -144,8 +145,8 @@ test('direct MongoDB inserts activate the exact customer-facing faucet selection
     assert.deepEqual((await getFaucetMenuGroups()).map(({ children }) => children), [surface, concealed])
     const populatedSitemap = (await sitemap()).map(({ url }) => url)
     assert.ok(populatedSitemap.some(url => url.endsWith('/subcategory/kitchen-faucets')))
-    assert.ok(populatedSitemap.some(url => url.includes(selection(concealed[0]))))
-    assert.ok(!populatedSitemap.some(url => url.includes(selection('همه شیرآلات توکار'))))
+    assert.ok(populatedSitemap.some(url => url.includes(xmlUrl(selection(concealed[0])))))
+    assert.ok(!populatedSitemap.some(url => url.includes(xmlUrl(selection('همه شیرآلات توکار')))))
   } finally {
     await mongoose.connection.dropDatabase()
     await mongoose.disconnect()

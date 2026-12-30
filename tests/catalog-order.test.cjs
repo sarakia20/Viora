@@ -98,10 +98,18 @@ test('catalog order, optional priorities, and indexed pagination against an isol
     const newest = await Product.findOne({ slug: 'new-product' }).lean()
     assert.equal((await actions.updateProduct({ ...newest, _id: newest._id.toString(), sortOrder: -1 })).success, true)
     assert.deepEqual(await list(), ['new-product', ...original, 'compass-import'])
-    assert.equal((await actions.updateProduct({ ...newest, _id: newest._id.toString(), price: 90 })).success, true)
-    assert.equal((await Product.findById(newest._id)).sortOrder, -1)
+    assert.equal((await actions.updateProduct({ ...newest, _id: newest._id.toString(), price: 90 })).success, false)
+    const current = await Product.findById(newest._id).lean()
+    assert.equal(current.price, 50)
+    assert.equal(current.sortOrder, -1)
+    // An edit with the current version and no sortOrder must preserve the priority.
+    delete current.sortOrder
+    assert.equal((await actions.updateProduct({ ...current, _id: newest._id.toString(), price: 90 })).success, true)
+    const edited = await Product.findById(newest._id).lean()
+    assert.equal(edited.price, 90)
+    assert.equal(edited.sortOrder, -1)
     assert.deepEqual(await list(), ['new-product', ...original, 'compass-import'])
-    assert.equal((await actions.updateProduct({ ...newest, _id: newest._id.toString(), sortOrder: null })).success, true)
+    assert.equal((await actions.updateProduct({ ...edited, _id: newest._id.toString(), sortOrder: null })).success, true)
     assert.deepEqual(await list(), appended)
     assert.equal(await Product.countDocuments({ sortOrder: { $exists: true } }), 0)
 
