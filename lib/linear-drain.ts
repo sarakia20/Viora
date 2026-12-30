@@ -2,7 +2,13 @@ import type { IProductInput } from '@/types'
 
 type Options = { subCategory?: string; variants?: { size?: string }[] }
 
-export const isLinearDrain = (subCategory?: string) => subCategory === 'کفشور خطی'
+export const isLinearDrain = (subCategory?: string) =>
+  subCategory?.replace(/[\s‌]/g, '') === 'کفشورخطی'
+
+export function drainDiscount(price: number, listPrice: number) {
+  if (!(price > 0 && listPrice >= price)) return undefined
+  return Math.round((listPrice - price) * 100 / listPrice)
+}
 
 // Color-only drains keep their original price and inventory rules until converted.
 export function hasDrainOptions(product: Options) {
@@ -39,4 +45,33 @@ export function prepareDrain(product: IProductInput) {
   const first = rows.find(row => row.countInStock) ?? rows[0]
   product.price = first.price
   product.listPrice = first.listPrice
+}
+
+export function drainColor(color: string) {
+  const name = color.trim()
+  return /^نقره[\s‌]*ای$/.test(name) ? 'سیلور' : name
+}
+
+// Cart lines carry the slug but no subcategory. Keep the original color for checkout.
+export function cartColor(item: { slug?: string; color?: string }) {
+  return item.slug === 'renzo-linear-drain-70-30' && item.color
+    ? drainColor(item.color)
+    : item.color
+}
+
+export function visibleDrainRows<T extends { size?: string; color: string }>(rows: T[]) {
+  const seen = new Set<string>()
+  const finishes = ['سیلور', 'توسی مات', 'سفید', 'مشکی', 'طلایی براق']
+  return rows.filter(({ size, color }) => {
+    if (!size) return false
+    const length = size.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .match(/\d+/g)?.pop()
+    const label = drainColor(color)
+    const multiple = length === '30' || length === '60'
+    if (multiple ? !finishes.includes(label) : label !== 'سیلور') return false
+    const key = JSON.stringify([size, label])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }

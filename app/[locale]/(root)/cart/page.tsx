@@ -1,4 +1,5 @@
 'use client'
+import { cartColor } from '@/lib/linear-drain'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import ProductPrice from '@/components/shared/product/product-price'
 import { Button } from '@/components/ui/button'
@@ -93,7 +94,7 @@ export default function CartPage() {
                               {' '}
                               رنگ:{' '}
                             </span>{' '}
-                            {item.color}
+                            {cartColor(item)}
                           </p>
                          {item.size && (
   <p className='text-sm'>

@@ -1,4 +1,5 @@
 'use client'
+import { cartColor } from '@/lib/linear-drain'
 import { Plus, Minus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
@@ -558,7 +559,7 @@ const CheckoutForm = () => {
           <p className='font-semibold'>
             {item.name}
             {item.basinSide && <span className='block text-sm'>جهت لگن: {item.basinSide === 'right' ? 'لگن راست' : 'لگن چپ'}</span>}
-            {item.color && `، ${item.color}`}
+            {item.color && `، ${cartColor(item)}`}
             {item.size && `، ${item.size}`}
           </p>
 

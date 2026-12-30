@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { hasDrainOptions } from '@/lib/linear-drain'
+import { drainColor, drainDiscount, visibleDrainRows, hasDrainOptions } from '@/lib/linear-drain'
 import { Check } from 'lucide-react'
 import { IProduct } from '@/lib/db/models/product.model'
 import { generateId, round2 } from '@/lib/utils'
@@ -37,16 +37,21 @@ export default function ProductVariantDetails({
 }) {
   const t = useTranslations()
   const variants = product.variants ?? []
-  const [selectedVariantIndex, setSelectedVariantIndex] = useState(initialVariantIndex)
   const combined = hasDrainOptions(product)
+  const options = combined ? visibleDrainRows(variants) : variants
+  const initialIndex = combined && !options.includes(variants[initialVariantIndex])
+    ? variants.indexOf(options.find(row => row.size === initialSize) ?? options[0])
+    : initialVariantIndex
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState(initialIndex)
+  const colorLabel = (color: string) => combined ? drainColor(color) : color
   const [legacySize, setSelectedSize] = useState(initialSize)
   const selectedVariant = getProductVariant(product, selectedVariantIndex)
 
-  if (!selectedVariant) return null
+  if (!selectedVariant || (combined && !options.length)) return null
 
   const selectedSize = combined ? selectedVariant.size : legacySize
   const selections = variants.map(getVariantSelection)
-  const sizes = getProductOptions(product.sizes)
+  const sizes = combined ? [...new Set(options.map(row => row.size!))] : getProductOptions(product.sizes)
   const hasQualityGrades = !combined && selections.every(({ key }) => key === 'grade')
   const selectedGrade = selections[selectedVariantIndex]?.label
   const galleryImage = getVariantImage(product.slug, selectedVariant)
@@ -65,7 +70,7 @@ export default function ProductVariantDetails({
 
   function selectSize(size: string) {
     if (combined) {
-      const rows = variants.filter(row => row.size === size)
+      const rows = options.filter(row => row.size === size)
       const next = rows.find(row => row.color === selectedVariant?.color)
         ?? rows.find(row => row.countInStock) ?? rows[0]
       if (next) selectVariant(variants.indexOf(next))
@@ -161,16 +166,16 @@ export default function ProductVariantDetails({
           </fieldset>
         ) : (
           <div className='space-y-2'>
-            <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900' aria-live='polite'>{selectedVariant.color}</span></div>
+            <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900' aria-live='polite'>{colorLabel(selectedVariant.color)}</span></div>
             <div className={colorOptionsClassName}>
-              {variants.map((variant, index) => (!combined || variant.size === selectedSize) && (
+              {variants.map((variant, index) => (!combined || (variant.size === selectedSize && options.includes(variant))) && (
                 <button
                   key={`${variant.color}-${index}`}
                   type='button'
                   onClick={() => selectVariant(index)}
                   aria-pressed={selectedVariantIndex === index}
-                  aria-label={variant.color}
-                  title={variant.color}
+                  aria-label={colorLabel(variant.color)}
+                  title={colorLabel(variant.color)}
                   className={colorOptionClassName(selectedVariantIndex === index)}
                 >
                   <ColorSwatch name={variant.color} />
@@ -194,8 +199,13 @@ export default function ProductVariantDetails({
                 detail
                 price={selectedVariant.price}
                 listPrice={selectedVariant.listPrice}
-                discountPercent={selectedVariant.discountPercent}
+                discountPercent={combined
+                  ? drainDiscount(selectedVariant.price, selectedVariant.listPrice)
+                  : selectedVariant.discountPercent}
               />
+              {combined && !selectedVariant.price && selectedVariant.listPrice > 0 && (
+                <p className="text-sm">قیمت مصرف‌کننده: {selectedVariant.listPrice.toLocaleString('fa-IR')} تومان</p>
+              )}
             </div>
 
             {!combined && isInStock && stock <= 3 && (

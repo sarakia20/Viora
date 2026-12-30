@@ -1,5 +1,6 @@
 'use client'
 
+import { cartColor } from '@/lib/linear-drain'
 import ProductPrice from '@/components/shared/product/product-price'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -78,7 +79,7 @@ export default function CartAddItem({ itemId }: { itemId: string }) {
                         <span className='font-medium text-foreground'>
                           {t('Color')}:
                         </span>{' '}
-                        {item.color}
+                        {cartColor(item)}
                       </p>
                     )}
 

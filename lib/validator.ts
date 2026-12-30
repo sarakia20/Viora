@@ -1,3 +1,4 @@
+import { hasDrainOptions } from './linear-drain'
 import { z } from 'zod'
 import { formatNumberWithDecimal } from './utils'
 import { TIPAX_SHIPPING_METHOD } from './shipping'
@@ -87,8 +88,12 @@ export const ProductInputSchema = z.object({
 })
 
 export const ProductUpdateSchema = ProductInputSchema.extend({
+  brand: z.string(),
   inventoryVersion: z.number().int().nonnegative().optional(),
   _id: z.string(),
+}).refine(product => product.brand.length > 0 || hasDrainOptions(product), {
+  path: ['brand'],
+  message: 'برند الزامی است',
 })
 
 // Order Item

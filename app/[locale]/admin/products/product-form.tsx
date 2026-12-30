@@ -28,7 +28,7 @@ import { toSlug } from '@/lib/utils'
 import { IProductInput } from '@/types'
 
 import { useState } from 'react'
-import { hasDrainOptions, isLinearDrain } from '@/lib/linear-drain'
+import { drainDiscount, hasDrainOptions, isLinearDrain } from '@/lib/linear-drain'
 
 const productDefaultValues: IProductInput = {
   name: '',
@@ -256,7 +256,7 @@ const ProductForm = ({
           <fieldset className="space-y-3 rounded-xl border p-4">
             <legend>ترکیب‌های سایز و رنگ</legend>
             <p className="text-sm">قیمت‌ها به تومان است. برای ترکیب ناموجود، موجودی را صفر وارد کنید.</p>
-            {values.variants?.map((_, index) => (
+            {values.variants?.map((row, index) => (
               <div key={index} className="grid gap-3 border-b pb-3 sm:grid-cols-2 lg:grid-cols-3">
                 {(['size', 'color', 'image', 'price', 'listPrice', 'countInStock'] as const).map((key, i) => (
                   <label key={key} className="text-sm">
@@ -265,6 +265,11 @@ const ProductForm = ({
                       {...form.register(`variants.${index}.${key}`, { valueAsNumber: i >= 3 })} />
                   </label>
                 ))}
+                <p className="text-sm" aria-live="polite">
+                  {drainDiscount(row.price, row.listPrice) === undefined
+                    ? 'قیمت فروش باید مثبت و حداکثر برابر قیمت مصرف‌کننده باشد.'
+                    : 'تخفیف: ' + drainDiscount(row.price, row.listPrice) + '٪'}
+                </p>
                 <Button type="button" variant="outline" disabled={values.variants?.length === 1} onClick={() =>
                   form.setValue('variants', values.variants?.filter((_, j) => j !== index))}>حذف ترکیب</Button>
               </div>
