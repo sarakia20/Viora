@@ -349,3 +349,28 @@ test('linear drain places size and color between rating and highlights', () => {
     assert.doesNotMatch(html, /line-through|٪/)
   }
 })
+
+test('stock status hides remaining units and preserves the purchase limit', () => {
+  const Details = load('components/shared/product/product-variant-details.tsx', {
+    'next-intl': { useTranslations: () => key => key },
+    './product-price': () => null, './rating-summary': () => null,
+    './product-gallery': () => null,
+    './add-to-cart': ({ item }) => React.createElement('button', { 'data-limit': item.countInStock }),
+  }).default
+  for (const subCategory of ['کف شور خطی', 'معمولی']) {
+    for (const countInStock of [0, 1, 2, 3, 20]) {
+      const variant = { ...product.variants[0], size: '30', color: 'سیلور', countInStock }
+      const html = renderToStaticMarkup(React.createElement(Details, {
+        product: { ...product, subCategory, variants: [variant] }, initialSize: '30',
+      }))
+      assert.doesNotMatch(html, /موجودی|Only X left|عدد/)
+      if (countInStock) {
+        assert.match(html, />موجود</)
+        assert.ok(html.includes('data-limit="' + countInStock + '"'))
+      } else {
+        assert.match(html, />ناموجود</)
+        assert.doesNotMatch(html, /data-limit/)
+      }
+    }
+  }
+})

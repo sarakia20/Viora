@@ -238,14 +238,6 @@ export default async function ProductDetails(props: ProductPageProps) {
               <CardContent className='flex flex-col gap-5 p-5 sm:p-6'>
                 <ProductPrice detail price={product.price} listPrice={product.listPrice} />
 
-                {product.countInStock > 0 && product.countInStock <= 3 && (
-                  <div className='text-destructive font-bold'>
-                    {t('Product.Only X left in stock - order soon', {
-                      count: product.countInStock,
-                    })}
-                  </div>
-                )}
-
                 {product.countInStock > 0 ? (
                   <div className='text-green-700 text-xl'>
                     {t('Product.In Stock')}

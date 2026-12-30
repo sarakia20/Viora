@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
 import { drainColor, drainDiscount, visibleDrainRows, hasDrainOptions } from '@/lib/linear-drain'
 import { Check } from 'lucide-react'
 import { IProduct } from '@/lib/db/models/product.model'
@@ -35,7 +34,6 @@ export default function ProductVariantDetails({
   highlights?: ReactNode
   highlightsUnderTitle?: boolean
 }) {
-  const t = useTranslations()
   const variants = product.variants ?? []
   const combined = hasDrainOptions(product)
   const options = combined ? visibleDrainRows(variants) : variants
@@ -207,14 +205,6 @@ export default function ProductVariantDetails({
               )}
             </div>
 
-            {!combined && isInStock && stock <= 3 && (
-                <div className='text-destructive font-bold'>
-                  {t('Product.Only X left in stock - order soon', {
-                    count: stock,
-                  })}
-                </div>
-              )}
-
             <div
               className={
                 isInStock
@@ -222,7 +212,7 @@ export default function ProductVariantDetails({
                   : 'text-destructive text-xl'
               }
             >
-              {isInStock ? (combined ? 'موجودی: ' + stock.toLocaleString('fa-IR') + ' عدد' : 'موجود') : 'ناموجود'}
+              {isInStock ? 'موجود' : 'ناموجود'}
             </div>
 
             {((isInStock && hasProductPrice(selectedVariant.price)) || basinStock(product)) && (
