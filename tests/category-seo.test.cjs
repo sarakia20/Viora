@@ -395,6 +395,15 @@ test('pagination still renders real links for a valid second page', () => {
   assert.match(html, /href="\/category\/cooktops\?page=3&amp;utm_source=test"/)
   assert.match(html, /rel="prev"/)
   assert.match(html, /rel="next"/)
+
+  const path = '/category/cooktops'
+  const query = 'brand=sample&subCategory=gas&sort=price-low-to-high'
+  const filtered = renderToStaticMarkup(React.createElement(Pagination, {
+    page: 2, totalPages: 3, path, query,
+  }))
+  const links = Array.from(filtered.matchAll(/href="([^"]+)"/g), match => match[1].replaceAll('&amp;', '&'))
+  const first = path + '?' + query
+  assert.deepEqual(links, [first, first, first + '&page=2', first + '&page=3', first + '&page=3'])
 })
 
 test('desktop and mobile menus target verified landings while preserving ceramic search', () => {
@@ -626,4 +635,24 @@ test('washbasin menu, search filters, product collections and parent breadcrumb 
   const schema = JSON.parse(tree.find(node => node.type === 'script').props.dangerouslySetInnerHTML.__html)
   assert.deepEqual(schema.itemListElement.map(item => item.name), ['خانه', group, category])
   assert.equal(page.calls[0].category, category)
+})
+
+test('category pagination keeps the selected member, filters and order on every page', async () => {
+  const page = pageModule()
+  const filters = {
+    category: 'هود', subCategory: 'هود مخفی', brand: 'برند', tag: 'sale',
+    price: '100-200', rating: '4', sort: 'price-low-to-high', q: 'مدل',
+  }
+  for (const number of [1, 2, 3]) {
+    const params = { ...filters }
+    if (number > 1) params.page = String(number)
+    const tree = nodes(await page.default(props('kitchen-equipment', params)))
+    const pagination = tree.find(node => node.props?.totalPages === 3)
+    assert.equal(pagination.props.path, '/category/kitchen-equipment')
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(pagination.props.query)), filters)
+    const { q, ...expected } = filters
+    assert.deepEqual({ ...page.calls.at(-1) }, { ...expected, query: q, page: number })
+  }
+  await page.default(props('sink', { ...filters, page: '2' }))
+  assert.equal(page.calls.at(-1).category, 'سینک')
 })

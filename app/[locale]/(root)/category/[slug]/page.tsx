@@ -19,19 +19,33 @@ import { SITE_URL } from '@/lib/site-url'
 
 import CategoryGuidePreview from './category-guide-preview'
 
-// Metadata and the page share the same published-product query per request.
-const getCategoryPage = cache(async (slug: string, page: number) => {
+function getCategoryPage(slug: string, page: number, params: QueryParams) {
+  const value = (key: string) => {
+    const param = params[key]
+    return typeof param === 'string' && param ? param : 'all'
+  }
+  const sort = value('sort')
+  return loadCategoryPage(
+    slug, page, value('category'), value('q'), value('subCategory'), value('brand'),
+    value('tag'), /^\d+-\d+$/.test(value('price')) ? value('price') : 'all',
+    /^[0-5]$/.test(value('rating')) ? value('rating') : 'all',
+    ['price-low-to-high', 'price-high-to-low', 'newest-arrivals', 'avg-customer-review', 'best-selling'].includes(sort)
+      ? sort : catalogSort
+  )
+}
+
+// Primitive keys let metadata and the page share only identical listings.
+const loadCategoryPage = cache(async (
+  slug: string, page: number, selectedCategory: string, query: string,
+  subCategory: string, brand: string, tag: string, price: string, rating: string, sort: string
+) => {
   const category = getCategoryConfig(slug)
   if (!category) notFound()
+  const members = category.productCategories
   const data = await getAllProducts({
-    query: 'all',
-    category: category.productCategories ?? category.productCategory,
-    subCategory: 'all',
-    brand: 'all',
-    tag: 'all',
-    price: 'all',
-    rating: 'all',
-    sort: catalogSort,
+    query,
+    category: members?.includes(selectedCategory) ? selectedCategory : members ?? category.productCategory,
+    subCategory, brand, tag, price, rating, sort,
     page,
   })
   if (page > Math.max(1, data.totalPages) ||
@@ -49,7 +63,7 @@ export async function generateMetadata(props: {
   ])
   const page = parsePage(searchParams.page)
   if (page === null) notFound()
-  const { category, data } = await getCategoryPage(slug, page)
+  const { category, data } = await getCategoryPage(slug, page, searchParams)
   const redirect = normalizedPageHref('/category/' + category.slug, page, searchParams)
   if (redirect) permanentRedirect(redirect)
   const title =
@@ -71,9 +85,15 @@ export default async function CategoryPage(props: {
   ])
   const page = parsePage(searchParams.page)
   if (page === null) notFound()
-  const { category, data } = await getCategoryPage(slug, page)
+  const { category, data } = await getCategoryPage(slug, page, searchParams)
   const redirect = normalizedPageHref('/category/' + category.slug, page, searchParams)
   if (redirect) permanentRedirect(redirect)
+
+  const paginationQuery = new URLSearchParams()
+  for (const key of ['category', 'subCategory', 'brand', 'q', 'tag', 'price', 'rating', 'sort']) {
+    const value = searchParams[key]
+    if (typeof value === 'string' && value) paginationQuery.set(key, value)
+  }
 
   const isWashbasin = category.productCategory === washbasinCategory
   const breadcrumbJsonLd = {
@@ -167,7 +187,7 @@ export default async function CategoryPage(props: {
         )}
 
         {data.totalPages > 1 && (
-          <Pagination page={page} totalPages={data.totalPages} path={'/category/' + category.slug} />
+          <Pagination page={page} totalPages={data.totalPages} path={'/category/' + category.slug} query={paginationQuery.toString()} />
         )}
       </section>
 
