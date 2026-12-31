@@ -154,6 +154,18 @@ test('catalog color aliases, button finishes and Caspian patterns show their rec
   ]) assert.deepEqual(getSwatchColors(name), expected, name)
 })
 
+test('rose gold has a metallic highlight and matte rose gold stays flat', () => {
+  const Swatch = load('components/shared/product/color-swatch.tsx').default
+  for (const name of ['رزگلد', 'رز گلد', 'رز‌گلد', 'rose-gold']) {
+    const style = Swatch({ name }).props.style
+    assert.equal(style.backgroundColor, '#c77d69')
+    assert.match(style.backgroundImage, /linear-gradient/)
+  }
+  for (const name of ['رزگلد مات', 'رز گلد_مات', 'رز‌گلد‌مات', 'matte rose gold']) {
+    assert.deepEqual(Swatch({ name }).props.style, { backgroundColor: '#bd8677' })
+  }
+})
+
 test('product highlights come from recorded specifications and render as a capped RTL list', () => {
   const Highlights = load('components/shared/product/product-highlights.tsx').default
   const render = description => renderToStaticMarkup(React.createElement(Highlights, { description }))
@@ -322,7 +334,7 @@ test('only a lower displayed sale price shows a discount and previous price', ()
   }
 })
 
-test('linear drain places size and color between rating and highlights', () => {
+test('regular products and linear drains place size and color between rating and highlights', () => {
   const Rating = () => React.createElement('p', {id:'rating'}, 'امتیاز و نظرات')
   const Price = load('components/shared/product/product-price.tsx', {
     'next-intl': { useLocale: () => 'fa' },
@@ -339,15 +351,18 @@ test('linear drain places size and color between rating and highlights', () => {
       ...v, size: i === 2 ? '60' : '30', color: i === 1 ? 'مشکی' : 'سیلور',
       listPrice: v.price,
     })) }
-  for (const highlightsUnderTitle of [true, false]) {
-    const html = renderToStaticMarkup(React.createElement(Details, {
-      product: drain, initialSize: '30', highlightsUnderTitle,
-      highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
-    }))
-    assert.match(html, /<h1.*id="rating".*سایز.*رنگ:.*<h2/)
-    assert.equal(html.split('<h2').length, 2)
-    assert.doesNotMatch(html, /line-through|٪/)
-  }
+  const regular = renderToStaticMarkup(React.createElement(Details, {
+    product: { ...product, brand: 'KWC' }, initialSize: 'S',
+    highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
+  }))
+  assert.match(regular, /<h1.*id="rating".*رنگ:.*سایز.*<h2/)
+  const html = renderToStaticMarkup(React.createElement(Details, {
+    product: drain, initialSize: '30',
+    highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
+  }))
+  assert.match(html, /<h1.*id="rating".*سایز.*رنگ:.*<h2/)
+  assert.equal(html.split('<h2').length, 2)
+  assert.doesNotMatch(html, /line-through|٪/)
 })
 
 test('stock status hides remaining units and preserves the purchase limit', () => {

@@ -25,14 +25,12 @@ export default function ProductVariantDetails({
   brandUrl,
   initialVariantIndex = DEFAULT_PRODUCT_VARIANT_INDEX,
   highlights,
-  highlightsUnderTitle = false,
 }: {
   product: IProduct
   initialSize: string
   brandUrl?: string
   initialVariantIndex?: number
   highlights?: ReactNode
-  highlightsUnderTitle?: boolean
 }) {
   const variants = product.variants ?? []
   const combined = hasDrainOptions(product)
@@ -123,7 +121,6 @@ export default function ProductVariantDetails({
           </p>
 
           <h1 className='text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
-          {!combined && highlightsUnderTitle && highlights}
 
           <RatingSummary
             avgRating={product.avgRating}
@@ -184,7 +181,7 @@ export default function ProductVariantDetails({
 
         {!combined && sizeButtons}
 
-        {(combined || !highlightsUnderTitle) && highlights}
+        {highlights}
       </div>
 
       <div className='lg:sticky lg:top-40 lg:self-start'>

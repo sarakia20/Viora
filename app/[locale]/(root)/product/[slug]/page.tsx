@@ -140,7 +140,6 @@ export default async function ProductDetails(props: ProductPageProps) {
   const isChiniKord = /^(?:چینی[ ‌]*کرد|chini[ -]*kord)$/i.test(product.brand)
   const isKwc = product.brand === 'KWC'
   const audited = isAuditedProduct(product)
-  const underTitle = audited || isKwc
   const hasColorOptions = colors.length > 0
   const highlights = (
     <ProductHighlights
@@ -156,7 +155,7 @@ export default async function ProductDetails(props: ProductPageProps) {
                 .replace(/^[ \t]*(?:[-*▪◾] +|\d+[.)] +)/gm, '• ')
             : product.description
       }
-      showDivider={!underTitle && (hasVariants || hasColorOptions)}
+      showDivider={hasVariants || hasColorOptions || sizes.length > 0}
     />
   )
 
@@ -194,7 +193,6 @@ export default async function ProductDetails(props: ProductPageProps) {
             initialVariantIndex={selectedIndex}
             brandUrl={productBrandHref}
             highlights={highlights}
-            highlightsUnderTitle={underTitle}
           />
         ) : (
         <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(260px,0.8fr)] lg:gap-8'>
@@ -209,7 +207,6 @@ export default async function ProductDetails(props: ProductPageProps) {
               </p>
 
               <h1 className='product-title text-xl font-bold leading-relaxed text-slate-900 lg:text-2xl'>{product.name}</h1>
-              {underTitle && highlights}
 
               <RatingSummary
                 avgRating={product.avgRating}
@@ -230,7 +227,7 @@ export default async function ProductDetails(props: ProductPageProps) {
                 />
               </div>
             )}
-            {!underTitle && highlights}
+            {highlights}
           </div>
 
           <div className='lg:sticky lg:top-40 lg:self-start'>

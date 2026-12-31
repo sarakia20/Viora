@@ -1,4 +1,14 @@
+const roseGold = '#c77d69'
+const matteRoseGold = '#bd8677'
+
 const colors: Record<string, string> = {
+  'رزگلد': roseGold, 'رز گلد': roseGold, 'rose gold': roseGold, 'rosegold': roseGold,
+  'رزگلد مات': matteRoseGold, 'رز گلد مات': matteRoseGold, 'رزگلدمات': matteRoseGold,
+  'matte rose gold': matteRoseGold, 'rose gold matte': matteRoseGold,
+  'شیری': '#fff8e7', 'سفید براق': '#fff', 'سرمه ای': '#172554',
+  'گان متال': '#414b53', 'آبی نفتی': '#134e60', 'فیروزه ای': '#20b2aa',
+  'استیل خش دار': '#b8bec5', 'استیل طلایی خش دار': '#d4af37',
+  'نقره ای مات': '#b8b9bb', 'سیلور': '#c0c0c0',
   'سفید': '#fff', 'مشکی': '#171717', 'طوسی': '#9ca3af', 'خاکستری': '#9ca3af',
   'کروم': '#cbd5e1', 'استیل': '#b8bec5', 'تیتانیوم': '#4b5563',
   'طلایی': '#d4af37', 'طلا مات': '#c9a227', 'طلای مات': '#c9a227',
@@ -27,8 +37,11 @@ const normalizedColors: Record<string, string> = Object.fromEntries(
 const colorNames = Object.keys(normalizedColors)
   .sort((a, b) => b.length - a.length)
 
-// These Caspian finish names describe patterns on a white body.
+// Explicit palettes for named finishes and accents.
 const patternedFinishes: Record<string, string[]> = {
+  'سفیدطلایی': ['#fff', '#d4af37'],
+  'طلایی مات رینگ کروم': ['#c9a227', '#cbd5e1'],
+  'طلایی رینگ طلایی': ['#d4af37'],
   'ماربل طلایی': ['#fff', '#d4af37'],
   'ماربل طوسی': ['#fff', '#9ca3af'],
   'بامبو': ['#fff', '#cbd5e1'],
@@ -67,7 +80,10 @@ export function colorOptionClassName(selected: boolean) {
 
 export default function ColorSwatch({ name }: { name: string }) {
   const palette = getSwatchColors(name)
-  const style = palette?.length === 1 ? { backgroundColor: palette[0] } : palette ? {
+  const style = palette?.length === 1 && palette[0] === roseGold ? {
+    backgroundColor: roseGold,
+    backgroundImage: 'linear-gradient(135deg, #a85f50, #f5bda9 42%, #c77d69 60%, #a85f50)',
+  } : palette?.length === 1 ? { backgroundColor: palette[0] } : palette ? {
     background: `linear-gradient(135deg, ${palette.map((color, index) =>
       `${color} ${index * 100 / palette.length}% ${(index + 1) * 100 / palette.length}%`).join(', ')})`,
   } : { backgroundColor: '#e2e8f0' }
