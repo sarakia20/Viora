@@ -9,6 +9,14 @@ type CategoryItem = {
   children?: string[]
 }
 
+export const sinkSubCategories = [
+  'گرانیتی',
+  'استیل توکار',
+  'استیل روکار',
+  'استیل زیرکار',
+  'سینک های دست ساز',
+]
+
 export const categoryGroups: Record<string, CategoryItem[]> = {
   'چینی آلات بهداشتی': [
     {
@@ -26,12 +34,7 @@ export const categoryGroups: Record<string, CategoryItem[]> = {
     { title: 'هود' },
     {
       title: 'سینک',
-      children: [
-        'گرانیتی',
-        'استیل توکار',
-        'استیل روکار',
-        'سینک های دست ساز',
-      ],
+      children: sinkSubCategories,
     },
     {
       title: 'اجاق گاز',

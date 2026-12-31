@@ -80,10 +80,18 @@ test('a complete legacy card and incomplete cards render together with safe offe
     './add-to-cart': ({ item }) => React.createElement('button', { 'data-price': item.price }),
   }).default
   const product = { _id: 'sample', slug: 'sample', name: 'نمونه', category: 'سینک' }
+  const legacy = { ...product, price: 1200, stock: 2, images: ['/sample.webp'] }
+  // A missing flag still requires side selection on the product page.
+  for (const sink of [legacy, { ...legacy, singleBowlNoDrainer: false }]) {
+    const card = renderToStaticMarkup(React.createElement(ProductCard, { product: sink }))
+    assert.match(card, /href="\/product\/sample"/)
+    assert.doesNotMatch(card, /data-price=|ناموجود|استعلام قیمت/)
+  }
+  const direct = { ...product, singleBowlNoDrainer: true }
   const markup = renderToStaticMarkup([
-    { ...product, price: 1200, stock: 2, images: ['/sample.webp'] },
-    { ...product, price: null, stock: 2, images: null, avgRating: null },
-    { ...product, price: 2400, countInStock: 0, stock: 3, variants: [] },
+    { ...legacy, singleBowlNoDrainer: true },
+    { ...direct, price: null, stock: 2, images: null, avgRating: null },
+    { ...direct, price: 2400, countInStock: 0, stock: 3, variants: [] },
   ].map((value, index) => React.createElement(ProductCard, { key: index, product: value })))
   assert.equal((markup.match(/data-price=/g) ?? []).length, 1)
   assert.match(markup, /data-price="1200"/)

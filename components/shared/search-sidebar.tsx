@@ -1,6 +1,7 @@
 'use client'
 
 import { washbasinCategory, washbasins } from '@/lib/washbasins'
+import { hoodLabel, sinkSubCategories } from '@/lib/store-category-menu'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
@@ -26,7 +27,6 @@ const kitchenSubCategories = ['هود', 'سینک', 'گاز']
 
 const bathroomAccessoriesSubCategories = ['جا مایع', 'جا دستمال']
 
-const sinkSubCategories = ['گرانیتی', 'استیل توکار', 'سینک های دست ساز']
 
 const floorDrainSubCategories = ['کف شور خطی', 'کف شور مربعی']
 
@@ -132,7 +132,6 @@ function CategoryGroup({
   )
 }
 
-import { hoodLabel } from '@/lib/store-category-menu'
 
 export default function SearchSidebar({
   categories,

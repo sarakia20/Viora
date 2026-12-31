@@ -85,6 +85,12 @@ export const collections: readonly Collection[] = [
     showWhenEmpty: true,
   },
   {
+    slug: 'undermount-steel-sinks', label: 'سینک استیل زیرکار', category: 'سینک', subCategory: 'استیل زیرکار',
+    description: `برای خرید سینک استیل زیرکار در ${STORE_NAME}، ابعاد، عمق لگن، مشخصات نصب و قیمت مدل‌ها را مقایسه کنید.`,
+    guide: 'پیش از برش صفحه، ابعاد داخلی کابینت و الگوی برش سازنده را بررسی کنید. برای نصب زیر صفحه، از سازگاری جنس صفحه با روش اتصال و آب‌بندی سینک مطمئن شوید.',
+    showWhenEmpty: true,
+  },
+  {
     slug: 'handmade-sinks', label: 'سینک دست‌ساز', category: 'سینک', subCategory: 'سینک های دست ساز',
     description: `مدل‌های سینک دست‌ساز ${STORE_NAME} را از نظر فرم لگن، فضای شست‌وشو و شرایط نصب مقایسه کنید.`,
     guide: 'دسترسی به گوشه لگن، جای قرار گرفتن ظروف بزرگ و نوع زیرآب را در تصاویر و مشخصات مدل بررسی کنید.',

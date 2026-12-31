@@ -6,6 +6,19 @@ const { buildCatalogLandings, getExactCollection, getProductCollection, getBrand
 
 const product = (slug, brand, category, name, subCategory) => ({ slug, brand, category, name, subCategory })
 
+test('undermount steel sinks have a dedicated route and exact published catalog membership', () => {
+  const { categoryGroups, getSubCategoryHref } = load('lib/store-category-menu.ts')
+  const sink = categoryGroups['تجهیزات آشپزخانه'].find(item => item.title === 'سینک')
+  assert.deepEqual([...sink.children], ['گرانیتی', 'استیل توکار', 'استیل روکار', 'استیل زیرکار', 'سینک های دست ساز'])
+  const slug = 'undermount-steel-sinks'
+  assert.equal(getSubCategoryHref('سینک', 'استیل زیرکار'), '/subcategory/' + slug)
+  const item = product('under', 'Sample', 'سینک', 'نمونه', 'استیل زیرکار')
+  const others = [{ ...item, category: 'هود' }, { ...item, subCategory: 'استیل روکار' }]
+  assert.equal(buildCatalogLandings(others).subcategories.has(slug), false)
+  assert.deepEqual(buildCatalogLandings([...others, item]).subcategories.get(slug).products, [item])
+  assert.equal(getProductCollection(item).slug, slug)
+})
+
 test('catalog uses recorded brands and exact or explicitly named collections', () => {
   const list = [
     product('a', 'میکس پلاس', 'سینک', 'سینک مدل الف', 'گرانیتی'),

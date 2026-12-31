@@ -56,17 +56,22 @@ test('the full sitemap preserves product URLs and escapes query separators exact
   }).default
 
   const first = parseSitemap(resolveSitemap(await sitemap()))
+  const sinkPath = '/subcategory/undermount-steel-sinks'
+  assert.ok(!first.some(url => new URL(url).pathname === sinkPath))
   assert.equal(first.filter((url) => new URL(url).pathname.startsWith('/product/')).length, products.length)
   for (const brand of brokenBrandSlugs) {
     assert.ok(!first.includes(getAbsoluteUrl('/brand/' + encodeURIComponent(brand))))
   }
 
   products.push({ slug: 'new-&product', name: 'New product', brand: 'Alvand', category: 'fixture-category' })
+  products.push({ slug: 'under', name: 'نمونه', category: 'سینک', subCategory: 'استیل زیرکار' })
   includeVariants = true
   const xml = resolveSitemap(await sitemap())
   assert.match(xml, /&amp;subCategory=fixture-subcategory/)
   assert.doesNotMatch(xml, /&amp;amp;/)
   const urls = parseSitemap(xml).map((url) => new URL(url))
+  assert.equal(urls.filter(url => url.pathname === sinkPath).length, 1)
+  assert.ok(!urls.some(url => url.searchParams.get('subCategory') === 'استیل زیرکار'))
   assert.equal(urls.length, new Set(urls.map((url) => url.href)).size)
   assert.ok(urls.some((url) => url.pathname === '/brand/alvand'))
   assert.ok(urls.some((url) => url.searchParams.get('category') === 'fixture-category'
