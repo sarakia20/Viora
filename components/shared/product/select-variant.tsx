@@ -19,7 +19,36 @@ export default function SelectVariant({
   const selectedSize = sizes.includes(size) ? size : sizes[0]
 
   return (
-    <>
+    <div className='space-y-4'>
+      {sizes.length > 0 && (
+        <div className='space-y-2'>
+          <div className='font-medium'>سایز:</div>
+
+          <div className='flex flex-wrap gap-2'>
+            {sizes.map((x: string) => (
+              <Button
+                asChild
+                variant='outline'
+                className={
+                  selectedSize === x
+                    ? 'border-2 border-slate-900 bg-slate-50 rounded-xl'
+                    : 'border-2 border-slate-200 rounded-xl'
+                }
+                key={x}
+              >
+                <Link
+                  replace
+                  scroll={false}
+                  href={getLegacySelectionHref(selectedColor, x)}
+                >
+                  {x}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {colors.length > 0 && (
         <div className='space-y-2'>
           <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900'>{selectedColor}</span></div>
@@ -47,35 +76,6 @@ export default function SelectVariant({
           </div>
         </div>
       )}
-
-      {sizes.length > 0 && (
-        <div className='mt-4 space-y-2'>
-          <div className='font-medium'>سایز:</div>
-
-          <div className='flex flex-wrap gap-2'>
-            {sizes.map((x: string) => (
-              <Button
-                asChild
-                variant='outline'
-                className={
-                  selectedSize === x
-                    ? 'border-2 border-slate-900 bg-slate-50 rounded-xl'
-                    : 'border-2 border-slate-200 rounded-xl'
-                }
-                key={x}
-              >
-                <Link
-                  replace
-                  scroll={false}
-                  href={getLegacySelectionHref(selectedColor, x)}
-                >
-                  {x}
-                </Link>
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   )
 }

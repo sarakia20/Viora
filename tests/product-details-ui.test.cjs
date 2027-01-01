@@ -334,7 +334,7 @@ test('only a lower displayed sale price shows a discount and previous price', ()
   }
 })
 
-test('regular products and linear drains place size and color between rating and highlights', () => {
+test('graded products, faucets and drains place options between rating and highlights', () => {
   const Rating = () => React.createElement('p', {id:'rating'}, 'امتیاز و نظرات')
   const Price = load('components/shared/product/product-price.tsx', {
     'next-intl': { useLocale: () => 'fa' },
@@ -346,6 +346,17 @@ test('regular products and linear drains place size and color between rating and
     './product-gallery': () => React.createElement('div', null, 'تصویر'),
     './add-to-cart': () => React.createElement('button', null, 'افزودن به سبد خرید'),
   }).default
+  for (const category of ['روشویی', 'توالت فرنگی']) {
+    const graded = renderToStaticMarkup(React.createElement(Details, {
+      product: { ...product, category, sizes: [], variants: product.variants.map((v, i) => ({
+        ...v, color: 'درجه ' + (i + 1),
+      })) },
+      initialSize: '',
+      highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
+    }))
+    assert.match(graded, /<h1.*id="rating".*درجه کیفیت محصول.*<button.*<h2/)
+    assert.doesNotMatch(graded, /رنگ:|سایز:/)
+  }
   const drain = { ...product, name: 'کفشور خطی', subCategory: 'کف شور خطی',
     variants: product.variants.map((v, i) => ({
       ...v, size: i === 2 ? '60' : '30', color: i === 1 ? 'مشکی' : 'سیلور',
@@ -355,7 +366,7 @@ test('regular products and linear drains place size and color between rating and
     product: { ...product, brand: 'KWC' }, initialSize: 'S',
     highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
   }))
-  assert.match(regular, /<h1.*id="rating".*رنگ:.*سایز.*<h2/)
+  assert.match(regular, /<h1.*id="rating".*سایز.*رنگ:.*<h2/)
   const html = renderToStaticMarkup(React.createElement(Details, {
     product: drain, initialSize: '30',
     highlights: React.createElement('h2', null, 'ویژگی‌های برجسته'),
@@ -387,5 +398,41 @@ test('stock status hides remaining units and preserves the purchase limit', () =
         assert.doesNotMatch(html, /data-limit/)
       }
     }
+  }
+})
+
+test('product page keeps ratings, available options, highlights and information in order', async () => {
+  let current
+  const empty = () => null
+  const mocks = {
+    '@/lib/actions/product.actions': {
+      getProductBySlug: async () => current,
+      getRelatedProductsByCategory: async () => ({ data: [] }),
+    },
+    'next-intl/server': { getTranslations: async () => key => key },
+    'next-intl': { useTranslations: () => key => key },
+    '@/lib/product-seo': { getProductJsonLd: empty, getProductPath: slug => "/product/" + slug, getProductDescription: p => p.description },
+    'next/link': ({ children, href }) => React.createElement('a', { href }, children),
+  }
+  for (const [name, component] of Object.entries({
+    'product-information': () => React.createElement('article'),
+    'product-highlights': () => React.createElement('h2', { id: 'features' }, 'Features'),
+    'rating-summary': () => React.createElement('p', { id: 'rating' }, 'Rating'),
+    'product-slider': empty, 'product-price': empty, 'product-gallery': empty, 'add-to-cart': empty,
+  })) {
+    mocks['@/components/shared/product/' + name] = mocks['./' + name] = component
+  }
+  const Page = load('app/[locale]/(root)/product/[slug]/page.tsx', mocks).default
+  for (const options of [
+    { category: 'سینک', variants: [] },
+    { category: 'ساده', variants: [], sizes: [], colors: [] },
+    { category: 'شیرآلات' },
+  ]) {
+    current = { ...product, isPublished: true, ...options }
+    const html = renderToStaticMarkup(await Page({ params: { slug: current.slug }, searchParams: {} }))
+    assert.match(html, /<h1.*id="rating".*id="features".*<article/s)
+    const controls = html.split('id="rating"')[1].split('id="features"')[0]
+    if (current.sizes.length) assert.match(controls, /سایز.*رنگ/s)
+    else assert.doesNotMatch(controls, /<button|سایز|رنگ/)
   }
 })

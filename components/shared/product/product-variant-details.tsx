@@ -132,9 +132,7 @@ export default function ProductVariantDetails({
           <Separator />
         </div>
 
-        {combined && sizeButtons}
-
-        {hasQualityGrades ? (
+        {hasQualityGrades && (
           <fieldset className='min-w-0'>
             <legend className='mb-2 text-sm font-semibold text-slate-900'>
               درجه کیفیت محصول: <span aria-live='polite'>{selectedGrade}</span>
@@ -158,7 +156,11 @@ export default function ProductVariantDetails({
               })}
             </div>
           </fieldset>
-        ) : (
+        )}
+
+        {sizeButtons}
+
+        {!hasQualityGrades && (
           <div className='space-y-2'>
             <div className='text-sm text-slate-500'>رنگ: <span className='font-semibold text-slate-900' aria-live='polite'>{colorLabel(selectedVariant.color)}</span></div>
             <div className={colorOptionsClassName}>
@@ -178,8 +180,6 @@ export default function ProductVariantDetails({
             </div>
           </div>
         )}
-
-        {!combined && sizeButtons}
 
         {highlights}
       </div>
